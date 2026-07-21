@@ -1,0 +1,2574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PropertyGuru - AI Property Consultant | Goa Real Estate</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Leaflet (map for property modal) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --chat-bg: #f8f9fa;
+            --user-msg-bg: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --bot-msg-bg: #ffffff;
+            --bot-msg-border: #e9ecef;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .chat-container {
+            max-width: 900px;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: white;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Header */
+        .chat-header {
+            background: var(--primary-gradient);
+            color: white;
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .chat-header .avatar {
+            width: 50px;
+            height: 50px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .chat-header .info h1 {
+            font-size: 1.25rem;
+            margin: 0;
+            font-weight: 600;
+        }
+
+        .chat-header .info p {
+            margin: 0;
+            font-size: 0.85rem;
+            opacity: 0.9;
+        }
+
+        .chat-header .status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.8rem;
+        }
+
+        .chat-header .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #4ade80;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .header-actions {
+            margin-left: auto;
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .header-actions .btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 0.5rem 0.75rem;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        .header-actions .btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            color: white;
+        }
+
+        /* Dream Builder in header (keeps high contrast and compact) */
+        .header-actions #dreamBuilderBtn {
+            background: rgba(255,255,255,0.12);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.08);
+            width:44px;
+            height:36px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            border-radius:8px;
+        }
+
+        .header-actions #dreamBuilderBtn i { font-size:16px; }
+
+        /* Messages Area */
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+            background: var(--chat-bg);
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .message {
+            display: flex;
+            gap: 0.75rem;
+            max-width: 85%;
+            animation: fadeInUp 0.3s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .message .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 1rem;
+        }
+
+        .message.bot .avatar {
+            background: var(--primary-gradient);
+            color: white;
+        }
+
+        .message.user .avatar {
+            background: #e9ecef;
+            color: #495057;
+        }
+
+        .message-content {
+            padding: 0.875rem 1.125rem;
+            border-radius: 18px;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+
+        .message.bot .message-content {
+            background: var(--bot-msg-bg);
+            border: 1px solid var(--bot-msg-border);
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .message.user .message-content {
+            background: var(--user-msg-bg);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message-content strong {
+            font-weight: 600;
+        }
+
+        .message-content p {
+            margin: 0 0 0.5rem;
+        }
+
+        .message-content p:last-child {
+            margin-bottom: 0;
+        }
+
+        .message-content ul, .message-content ol {
+            margin: 0.5rem 0;
+            padding-left: 1.25rem;
+        }
+
+        .message-time {
+            font-size: 0.7rem;
+            color: #6c757d;
+            margin-top: 0.25rem;
+            text-align: right;
+        }
+
+        .message.user .message-time {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        /* Typing Indicator */
+        .typing-indicator {
+            display: flex;
+            gap: 0.75rem;
+            padding: 0.5rem 0;
+        }
+
+        .typing-indicator .dots {
+            display: flex;
+            gap: 4px;
+            padding: 1rem;
+            background: white;
+            border-radius: 18px;
+            border: 1px solid var(--bot-msg-border);
+        }
+
+        .typing-indicator .dot {
+            width: 8px;
+            height: 8px;
+            background: #6c757d;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite;
+        }
+
+        .typing-indicator .dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-indicator .dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes bounce {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-8px); }
+        }
+
+        /* Requirements Panel */
+        .requirements-panel {
+            background: white;
+            border-top: 1px solid #e9ecef;
+            padding: 1rem 1.5rem;
+            max-height: 150px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .requirements-panel.show {
+            display: block;
+        }
+
+        .requirements-panel h6 {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: #6c757d;
+            margin-bottom: 0.75rem;
+            font-weight: 600;
+        }
+
+        .requirement-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .requirement-tag {
+            background: linear-gradient(135deg, #667eea20, #764ba220);
+            color: #667eea;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            border: 1px solid #667eea40;
+        }
+
+        /* Input Area */
+        .chat-input-area {
+            background: white;
+            padding: 1rem 1.5rem;
+            border-top: 1px solid #e9ecef;
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            gap: 0.75rem;
+            align-items: flex-end;
+        }
+
+        .chat-input-wrapper textarea {
+            flex: 1;
+            border: 1px solid #e9ecef;
+            border-radius: 24px;
+            padding: 0.875rem 1.25rem;
+            font-size: 0.95rem;
+            resize: none;
+            min-height: 48px;
+            max-height: 120px;
+            line-height: 1.4;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .chat-input-wrapper textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.15);
+        }
+
+        .chat-input-wrapper textarea::placeholder {
+            color: #adb5bd;
+        }
+
+        .send-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: var(--primary-gradient);
+            border: none;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            flex-shrink: 0;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Split-send group next to textarea */
+        .split-send {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .dream-input-btn {
+            width: 40px;
+            height: 36px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03));
+            border: 1px solid rgba(0,0,0,0.06);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.12s, background 0.12s;
+        }
+
+        .dream-input-btn:hover {
+            transform: translateY(-1px);
+            background: rgba(255,255,255,0.12);
+        }
+
+        /* Mobile: keep buttons compact */
+        @media (max-width: 480px) {
+            .dream-input-btn { width:36px; height:36px; }
+            .send-btn { width:44px; height:44px; }
+        }
+
+        /* Quick Actions */
+        .quick-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .quick-action-btn {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 20px;
+            padding: 0.4rem 0.9rem;
+            font-size: 0.8rem;
+            color: #495057;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .quick-action-btn:hover {
+            background: var(--primary-gradient);
+            color: white;
+            border-color: transparent;
+        }
+
+        /* Clickable property links in chat */
+        .property-link {
+            color: #667eea;
+            text-decoration: none;
+            cursor: pointer;
+            border-bottom: 1px dashed #667eea;
+            transition: all 0.2s;
+        }
+
+        .property-link:hover {
+            color: #764ba2;
+            border-bottom-color: #764ba2;
+            background: rgba(102, 126, 234, 0.1);
+            padding: 2px 4px;
+            border-radius: 4px;
+        }
+
+        /* Property Cards in Chat - Enhanced */
+        .property-results {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .property-card-enhanced {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid #e9ecef;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        .property-card-enhanced:hover {
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.2);
+            transform: translateY(-3px);
+            border-color: #667eea;
+        }
+
+        .property-card-enhanced .card-image {
+            width: 100%;
+            height: 140px;
+            object-fit: cover;
+            background: linear-gradient(135deg, #667eea20, #764ba220);
+        }
+
+        .property-card-enhanced .card-body {
+            padding: 1rem;
+        }
+
+        .property-card-enhanced .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 0.5rem;
+        }
+
+        .property-card-enhanced .property-title {
+            font-weight: 700;
+            font-size: 1rem;
+            color: #212529;
+            margin: 0;
+        }
+
+        .property-card-enhanced .property-price {
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: #667eea;
+            white-space: nowrap;
+        }
+
+        .property-card-enhanced .property-location {
+            font-size: 0.85rem;
+            color: #6c757d;
+            margin-bottom: 0.75rem;
+        }
+
+        .property-card-enhanced .property-specs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .property-card-enhanced .spec-badge {
+            background: #f0f4ff;
+            color: #667eea;
+            padding: 0.25rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .property-card-enhanced .property-desc {
+            font-size: 0.8rem;
+            color: #495057;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            line-clamp: 2; /* standard property for compatibility */
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .property-card-enhanced .amenities-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-top: 0.75rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .property-card-enhanced .amenity-item {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            font-size: 0.75rem;
+            color: #6c757d;
+        }
+
+        .property-card-enhanced .amenity-item i {
+            color: #667eea;
+        }
+
+        .property-card-enhanced .view-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            background: var(--primary-gradient);
+            color: white;
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            margin-top: 0.75rem;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .property-card-enhanced .view-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .property-card-mini {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 0.875rem;
+            display: flex;
+            gap: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid #e9ecef;
+        }
+
+        .property-card-mini:hover {
+            background: white;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .property-card-mini img {
+            width: 80px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        .property-card-mini .info {
+            flex: 1;
+        }
+
+        .property-card-mini .title {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #212529;
+            margin-bottom: 0.25rem;
+        }
+
+        .property-card-mini .location {
+            font-size: 0.8rem;
+            color: #6c757d;
+        }
+
+        .property-card-mini .price {
+            font-weight: 600;
+            color: #667eea;
+            font-size: 0.85rem;
+        }
+
+        /* Search Trigger Button */
+        .search-trigger-btn {
+            background: var(--secondary-gradient);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 25px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 1rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .search-trigger-btn:hover {
+            transform: scale(1.02);
+            box-shadow: 0 4px 15px rgba(245, 87, 108, 0.4);
+        }
+
+        /* Modal for Property Details */
+        .modal-content {
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .modal-header {
+            background: var(--primary-gradient);
+            color: white;
+            border: none;
+        }
+
+        .modal-header .btn-close {
+            filter: brightness(0) invert(1);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .chat-container {
+                max-width: 100%;
+            }
+
+            .message {
+                max-width: 90%;
+            }
+
+            .chat-header {
+                padding: 0.875rem 1rem;
+            }
+
+            .chat-messages {
+                padding: 1rem;
+            }
+
+            .chat-input-area {
+                padding: 0.875rem 1rem;
+            }
+        }
+
+        /* Scrollbar */
+        .chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: #dee2e6;
+            border-radius: 3px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb:hover {
+            background: #ced4da;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <!-- Header -->
+        <div class="chat-header">
+            <div class="avatar">
+                🏠
+            </div>
+            <div class="info">
+                <h1>PropertyGuru</h1>
+                <div class="status">
+                    <span class="status-dot"></span>
+                    <span>AI Property Consultant</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button class="btn" onclick="toggleRequirements()" title="View gathered requirements">
+                    <i class="fas fa-clipboard-list"></i>
+                </button>
+                <button class="btn" onclick="startNewConversation()" title="Start new conversation">
+                    <i class="fas fa-redo"></i>
+                </button>
+                <a href="ai_property_search.html" class="btn" title="Go to search page">
+                    <i class="fas fa-search"></i>
+                </a>
+                <!-- Dream Builder: moved to header for prominence -->
+                <button id="dreamBuilderBtn" class="btn" onclick="openDreamBuilder()" title="Dream Builder — refine search" aria-label="Open Dream Builder" style="background: rgba(255,255,255,0.12); color: white;">
+                    <i class="fas fa-star"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Requirements Panel (Hidden by default) -->
+        <div class="requirements-panel" id="requirementsPanel">
+            <h6><i class="fas fa-filter me-1"></i> Gathered Requirements</h6>
+            <div class="requirement-tags" id="requirementTags">
+                <span class="text-muted">No requirements gathered yet</span>
+            </div>
+        </div>
+
+        <!-- Messages Area -->
+        <div class="chat-messages" id="chatMessages">
+            <!-- Messages will be added here -->
+        </div>
+
+        <!-- Input Area -->
+        <div class="chat-input-area">
+            <div class="chat-input-wrapper">
+                <select id="providerSelect" title="Choose model provider" style="margin-right:8px;border-radius:8px;padding:6px;border:1px solid #e9ecef;background:white;">
+                    <option value="auto">Auto (Best)</option>
+                    <!-- provider selection removed — Gemini only -->
+                    <option value="gemini">Gemini</option><!-- kept for compatibility -->
+                    <option value="gemini">Gemini</option>
+                </select>
+                <textarea 
+                    id="messageInput" 
+                    placeholder="Describe your dream property in Goa..."
+                    rows="1"
+                    onkeydown="handleKeyDown(event)"
+                    oninput="autoResize(this)"
+                ></textarea>
+
+                <!-- Split-send: main send + Dream Builder toggle -->
+                <div class="split-send" role="group" aria-label="Send or open Dream Builder">
+                    <button class="dream-input-btn" id="dreamInputBtn" onclick="openDreamBuilder()" title="Open Dream Builder" aria-label="Open Dream Builder">
+                        <i class="fas fa-star" aria-hidden="true"></i>
+                    </button>
+                    <button class="send-btn" id="sendBtn" onclick="sendMessage()" title="Send message" aria-label="Send message">
+                        <i class="fas fa-paper-plane" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="quick-actions" id="quickActions">
+                <button class="quick-action-btn" onclick="sendQuickMessage('Tell me about the best areas in North Goa')">
+                    🏖️ North Goa areas
+                </button>
+                <button class="quick-action-btn" onclick="sendQuickMessage('What can I get for around 2 crores?')">
+                    💰 Budget ₹2Cr
+                </button>
+                <button class="quick-action-btn" onclick="sendQuickMessage('I want something peaceful, away from tourist crowds')">
+                    🌿 Peaceful areas
+                </button>
+                <button class="quick-action-btn" onclick="sendQuickMessage('What is the difference between Assagao and Siolim?')">
+                    🤔 Compare areas
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Property Details Modal -->
+    <div class="modal fade" id="propertyModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="propertyModalTitle">Property Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="propertyModalBody">
+                    <!-- Property details loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    <script>
+        // Configuration
+        // Configuration
+        const API_BASE = 'api/chatbot_api.php';
+        
+        // State
+        let sessionId = localStorage.getItem('chatbot_session_id') || generateSessionId();
+        let conversationContext = null;
+        let isTyping = false;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            localStorage.setItem('chatbot_session_id', sessionId);
+            loadConversation();
+            initProviderSelector();
+            initDreamInputButton();
+            // Start LLM status polling
+            fetchLlmStatus();
+            setInterval(fetchLlmStatus, 30000); // every 30s
+        });
+
+        // Provider selector helpers
+        const PROVIDER_KEY = 'chat_provider_pref';
+        function initProviderSelector() {
+            const sel = document.getElementById('providerSelect');
+            if (!sel) return;
+            const saved = localStorage.getItem(PROVIDER_KEY) || 'auto';
+            sel.value = saved;
+            sel.addEventListener('change', () => {
+                localStorage.setItem(PROVIDER_KEY, sel.value);
+            });
+        }
+
+        function generateSessionId() {
+            return 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        }
+
+        async function loadConversation() {
+            // Try to load existing conversation
+            const savedContext = localStorage.getItem('chatbot_context_' + sessionId);
+            if (savedContext) {
+                try {
+                    conversationContext = JSON.parse(savedContext);
+                    // Render existing messages
+                    if (conversationContext.conversation_history) {
+                        conversationContext.conversation_history.forEach(msg => {
+                            addMessageToUI(msg.content, msg.role === 'user' ? 'user' : 'bot', false);
+                        });
+                        updateRequirementsUI();
+                        scrollToBottom();
+                    }
+                } catch (e) {
+                    console.error('Failed to load conversation:', e);
+                    showWelcomeMessage();
+                }
+            } else {
+                showWelcomeMessage();
+            }
+        }
+
+        function showWelcomeMessage() {
+            const welcomeMessage = `Hey there! 👋 I'm **PropertyGuru**, your friendly Goa real estate buddy!
+
+(LLM status: <span id="llmStatusText">checking...</span>)
+
+I absolutely love helping people find their perfect spot in this beautiful state. Whether you want to chat about the best beaches, understand different neighborhoods, or dive straight into property hunting - I'm all ears!
+
+**A few things I can help with:**
+- 🏖️ Which areas suit your vibe (party scene vs peaceful retreats)
+- 💰 What you can get at different budgets
+- 🏡 Villas, apartments, plots - pros and cons of each
+- 📍 Hidden gems most people don't know about
+
+So, what brings you to Goa? Just curious, or actively looking? Either way, let's chat! 🌴`;
+            
+            addMessageToUI(welcomeMessage, 'bot');
+        }
+
+        function addMessageToUI(content, type, animate = true, searchResults = null) {
+            const messagesContainer = document.getElementById('chatMessages');
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            if (!animate) messageDiv.style.animation = 'none';
+            
+            const avatar = document.createElement('div');
+            avatar.className = 'avatar';
+            avatar.innerHTML = type === 'bot' ? '🏠' : '👤';
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            
+            // Parse markdown for bot messages
+            if (type === 'bot') {
+                const safeContent = (content === null || content === undefined) ? '' : String(content);
+                let html = '';
+                try {
+                    html = marked.parse(safeContent);
+                } catch (err) {
+                    console.error('marked parse failed, falling back to escaped text:', err);
+                    const esc = safeContent.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');
+                    html = '<pre>' + esc + '</pre>';
+                }
+                
+                // Make property codes clickable if we have search results
+                if (searchResults && searchResults.length > 0) {
+                    searchResults.forEach(prop => {
+                        // Escape special regex characters in property code
+                        const escapedCode = prop.property_code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                        const regex = new RegExp(`\\*\\*${escapedCode}\\*\\*|${escapedCode}`, 'g');
+                        html = html.replace(regex, `<a href="javascript:void(0)" onclick="viewProperty(${prop.property_id})" class="property-link"><strong>${prop.property_code}</strong></a>`);
+                    });
+                }
+                
+                contentDiv.innerHTML = html;
+            } else {
+                contentDiv.textContent = (typeof safeContent !== 'undefined') ? safeContent : (content === null || content === undefined ? '' : String(content));
+            }
+            
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(contentDiv);
+            
+            messagesContainer.appendChild(messageDiv);
+            
+            // If searchResults were provided, render inline compact placards immediately under the message
+            if (searchResults && searchResults.length > 0) {
+                const placardContainer = document.createElement('div');
+                placardContainer.className = 'inline-placards d-flex gap-2 mt-3 flex-wrap';
+                placardContainer.style.marginTop = '10px';
+
+                searchResults.slice(0, 5).forEach(prop => {
+                    const card = document.createElement('div');
+                    card.className = 'placard card p-2';
+                    card.style.minWidth = '200px';
+                    card.style.cursor = 'pointer';
+
+                    const title = document.createElement('div');
+                    title.innerHTML = `<strong>${prop.property_code || 'ID'}</strong>`;
+
+                    const meta = document.createElement('div');
+                    meta.className = 'small text-muted';
+                    meta.innerText = `${prop.location || 'Unknown'} • ${prop.price_formatted || (prop.price ? '₹' + parseFloat(prop.price).toFixed(2) + ' Cr' : 'Price on request')}`;
+
+                    const btnRow = document.createElement('div');
+                    btnRow.className = 'mt-2 d-flex gap-1';
+                    btnRow.innerHTML = `
+                        <button class="btn btn-sm btn-primary" onclick="viewProperty(${prop.property_id})">View details</button>
+                        <button class="btn btn-sm btn-outline-info" onclick="showSurroundings(${prop.property_id});return false;">Surroundings</button>
+                        <button class="btn btn-sm btn-outline-success" onclick="showNearbyProperties('${prop.location || ''}', ${prop.property_id});return false;">Nearby</button>
+                    `;
+
+                    card.appendChild(title);
+                    card.appendChild(meta);
+                    card.appendChild(btnRow);
+                    placardContainer.appendChild(card);
+                });
+
+                messageDiv.appendChild(placardContainer);
+            }
+
+            scrollToBottom();
+        }
+
+        function showTypingIndicator() {
+            if (isTyping) return;
+            isTyping = true;
+            // refresh LLM status when we start typing (freshen info)
+            try { fetchLlmStatus(); } catch (e) {}
+            
+            const messagesContainer = document.getElementById('chatMessages');
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'typing-indicator';
+            typingDiv.id = 'typingIndicator';
+            
+            typingDiv.innerHTML = `
+                <div class="avatar" style="background: var(--primary-gradient); color: white;">🏠</div>
+                <div class="dots">
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                </div>
+            `;
+            
+            messagesContainer.appendChild(typingDiv);
+            scrollToBottom();
+        }
+
+        function hideTypingIndicator() {
+            isTyping = false;
+            const indicator = document.getElementById('typingIndicator');
+            if (indicator) indicator.remove();
+        }
+
+        function scrollToBottom() {
+            const messagesContainer = document.getElementById('chatMessages');
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            // Check LLM status before sending; if degraded, warn user but allow
+            try {
+                const stat = await fetchLlmStatus();
+                if (stat && stat.status && stat.status.state === 'open') {
+                    addMessageToUI('Note: our AI assistant is temporarily degraded; I will still try but responses may be limited.', 'bot');
+                }
+            } catch (e) {
+                // ignore
+            }
+            
+            if (!message) return;
+            
+            // Clear input
+            input.value = '';
+            autoResize(input);
+            
+            // Add user message to UI
+            addMessageToUI(message, 'user');
+            
+            // Hide quick actions after first message
+            document.getElementById('quickActions').style.display = 'none';
+            
+            // Show typing indicator
+            showTypingIndicator();
+            
+            // Disable send button
+            const sendBtn = document.getElementById('sendBtn');
+            sendBtn.disabled = true;
+            
+            try {
+                const provider = document.getElementById('providerSelect') ? document.getElementById('providerSelect').value : 'auto';
+                // Developer debug: log the outgoing request when debug panel is enabled
+                try { if (window.chatDebugLog) window.chatDebugLog('request', { action: 'chat', session_id: sessionId, message: message, context: conversationContext }); } catch (e) {}
+
+                const response = await fetch(API_BASE, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        action: 'chat',
+                        session_id: sessionId,
+                        message: message,
+                        context: conversationContext,
+                        provider: provider
+                    })
+                });
+                
+                const data = await response.json();
+
+                // Developer debug: record response to panel if enabled
+                try { if (window.chatDebugLog) window.chatDebugLog('response', data); } catch (e) {}
+
+                // Lightweight client-side debug: log full response and show a transient debug badge with results count
+                try {
+                    console.log('chatbot_api response:', data);
+                } catch (e) { /* ignore */ }
+
+                hideTypingIndicator();
+
+                if (data.success) {
+                    // Normalize possible result field names from different code paths
+                    const searchResults = data.search_results || data.results || data.properties || [];
+
+                    // Add bot response with normalized search results for clickable property links
+                    const botMsg = (data.message !== null && data.message !== undefined && data.message !== '') ? data.message : 'I apologize, I had no reply right now. Please try again.';
+                    addMessageToUI(botMsg, 'bot', true, searchResults);
+
+                    // show temporary debug banner so testers can visually confirm results arrived
+                    try {
+                        let dbgEl = document.getElementById('chatDebugInfo');
+                        if (!dbgEl) {
+                            dbgEl = document.createElement('div');
+                            dbgEl.id = 'chatDebugInfo';
+                            dbgEl.style.position = 'fixed';
+                            dbgEl.style.bottom = '12px';
+                            dbgEl.style.right = '12px';
+                            dbgEl.style.background = 'rgba(0,0,0,0.7)';
+                            dbgEl.style.color = '#fff';
+                            dbgEl.style.padding = '6px 10px';
+                            dbgEl.style.borderRadius = '6px';
+                            dbgEl.style.zIndex = 9999;
+                            document.body.appendChild(dbgEl);
+                        }
+                        dbgEl.textContent = `Search results: ${searchResults.length}`;
+                        setTimeout(() => { try { dbgEl.remove(); } catch (e) {} }, 4000);
+                    } catch (e) { /* ignore debug UI failures */ }
+
+                    // Update context
+                    conversationContext = data.context;
+                    localStorage.setItem('chatbot_context_' + sessionId, JSON.stringify(conversationContext));
+
+                    // Update requirements panel
+                    updateRequirementsUI();
+
+                    // If the bot returned search results, always show property placards so user can dive deeper
+                    if (searchResults && searchResults.length > 0) {
+                        displaySearchResults(searchResults);
+                    }
+                } else {
+                    addMessageToUI('I apologize, I encountered an error. Please try again. ' + (data.error || ''), 'bot');
+                }
+            } catch (error) {
+                console.error('Chat error:', error);
+                hideTypingIndicator();
+                addMessageToUI('I apologize, there was a connection error. Please check if the server is running.', 'bot');
+            }
+            
+            sendBtn.disabled = false;
+        }
+
+        function sendQuickMessage(message) {
+            document.getElementById('messageInput').value = message;
+            sendMessage();
+        }
+
+        function handleKeyDown(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function autoResize(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
+        }
+
+        // Initialize Dream Builder control inside the input area.
+        function initDreamInputButton() {
+            const dreamBtn = document.getElementById('dreamInputBtn');
+            const sendBtn = document.getElementById('sendBtn');
+            const textarea = document.getElementById('messageInput');
+            if (!dreamBtn || !sendBtn || !textarea) return;
+
+            // Click behaviour (primary): open dream builder modal
+            dreamBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                openDreamBuilder();
+            });
+
+            // Progressive enhancement: long-press on send (mobile) opens Dream Builder
+            let lpTimer = null;
+            const LP_THRESHOLD = 600; // ms
+            const startLP = (ev) => {
+                if (ev.pointerType === 'mouse') return; // ignore mouse long-press
+                lpTimer = setTimeout(() => {
+                    openDreamBuilder();
+                    lpTimer = null;
+                }, LP_THRESHOLD);
+            };
+            const cancelLP = () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } };
+            sendBtn.addEventListener('pointerdown', startLP);
+            sendBtn.addEventListener('pointerup', cancelLP);
+            sendBtn.addEventListener('pointerleave', cancelLP);
+            sendBtn.addEventListener('pointercancel', cancelLP);
+
+            // Accessibility: allow keyboard to open Dream Builder when focused and user presses Alt+D
+            dreamBtn.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openDreamBuilder(); }
+            });
+            textarea.addEventListener('keydown', (ev) => {
+                if (ev.altKey && (ev.key === 'd' || ev.key === 'D')) { ev.preventDefault(); openDreamBuilder(); }
+            });
+        }
+
+        function toggleRequirements() {
+            const panel = document.getElementById('requirementsPanel');
+            panel.classList.toggle('show');
+        }
+
+        // Poll LLM (Gemini) status from server and update header
+        async function fetchLlmStatus() {
+            try {
+                const res = await fetch(API_BASE, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'llm_status', session_id: sessionId })
+                });
+                const data = await res.json();
+                if (!data.success) return data;
+                const s = data.status || {};
+                const dot = document.querySelector('.chat-header .status-dot');
+                const text = document.getElementById('llmStatusText');
+                if (s.state === 'open' || s.is_open) {
+                    if (dot) dot.style.background = '#f87171'; // red
+                    if (text) text.textContent = 'degraded';
+                } else {
+                    if (dot) dot.style.background = '#4ade80'; // green
+                    if (text) text.textContent = 'ok';
+                }
+
+                // Provider status UI simplified — only Gemini is supported now.
+                if (text && text.parentNode) {
+                    let modelEl = document.getElementById('modelStatusText');
+                    if (!modelEl) {
+                        modelEl = document.createElement('span');
+                        modelEl.id = 'modelStatusText';
+                        modelEl.style.marginLeft = '8px';
+                        modelEl.style.fontSize = '0.8rem';
+                        modelEl.style.opacity = '0.95';
+                        text.parentNode.appendChild(modelEl);
+                    }
+                    modelEl.textContent = ' • model: Gemini';
+                    modelEl.style.color = '#bbf7d0';
+                }
+
+                return data;
+            } catch (e) {
+                console.warn('fetchLlmStatus failed', e);
+                const dot = document.querySelector('.chat-header .status-dot');
+                const text = document.getElementById('llmStatusText');
+                if (dot) dot.style.background = '#f59e0b'; // amber
+                if (text) text.textContent = 'unreachable';
+                return null;
+            }
+        }
+
+        function updateRequirementsUI() {
+            const tagsContainer = document.getElementById('requirementTags');
+            
+            if (!conversationContext) {
+                tagsContainer.innerHTML = '<span class="text-muted">No requirements gathered yet</span>';
+                return;
+            }
+            
+            const tags = [];
+            
+            if (conversationContext.property_types?.length) {
+                conversationContext.property_types.forEach(t => {
+                    tags.push(`<span class="requirement-tag"><i class="fas fa-home me-1"></i>${t}</span>`);
+                });
+            }
+            
+            if (conversationContext.locations?.length) {
+                conversationContext.locations.forEach(l => {
+                    tags.push(`<span class="requirement-tag"><i class="fas fa-map-marker-alt me-1"></i>${l}</span>`);
+                });
+            }
+            
+            if (conversationContext.min_price_cr || conversationContext.max_price_cr) {
+                let price = '';
+                if (conversationContext.min_price_cr && conversationContext.max_price_cr) {
+                    price = `₹${conversationContext.min_price_cr}-${conversationContext.max_price_cr} Cr`;
+                } else if (conversationContext.min_price_cr) {
+                    price = `Above ₹${conversationContext.min_price_cr} Cr`;
+                } else {
+                    price = `Under ₹${conversationContext.max_price_cr} Cr`;
+                }
+                tags.push(`<span class="requirement-tag"><i class="fas fa-rupee-sign me-1"></i>${price}</span>`);
+            }
+            
+            if (conversationContext.min_bedrooms) {
+                tags.push(`<span class="requirement-tag"><i class="fas fa-bed me-1"></i>${conversationContext.min_bedrooms}+ BHK</span>`);
+            }
+            
+            if (conversationContext.features?.length) {
+                conversationContext.features.forEach(f => {
+                    tags.push(`<span class="requirement-tag"><i class="fas fa-star me-1"></i>${f}</span>`);
+                });
+            }
+            
+            if (conversationContext.proximity_features?.length) {
+                conversationContext.proximity_features.forEach(p => {
+                    tags.push(`<span class="requirement-tag"><i class="fas fa-location-arrow me-1"></i>${p}</span>`);
+                });
+            }
+            
+            if (tags.length === 0) {
+                tagsContainer.innerHTML = '<span class="text-muted">No requirements gathered yet</span>';
+            } else {
+                tagsContainer.innerHTML = tags.join('');
+            }
+        }
+
+        function displaySearchResults(results) {
+            if (!results || results.length === 0) return;
+            
+            const messagesContainer = document.getElementById('chatMessages');
+            
+            const resultsDiv = document.createElement('div');
+            resultsDiv.className = 'message bot';
+            
+            let html = `
+                <div class="avatar">🏠</div>
+                <div class="message-content">
+                    <p><strong>🎉 Here are ${results.length} available properties:</strong></p>
+                    <div class="property-results">
+            `;
+            
+            results.slice(0, 5).forEach(prop => {
+                // Accept either the new `image_url` (preferred) or a legacy `thumbnail` path for compatibility
+                let imgUrl = 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=400&h=300&fit=crop';
+                if (prop.image_url) {
+                    imgUrl = prop.image_url;
+                } else if (prop.thumbnail) {
+                    // thumbnail may be relative like 'uploads/inspection_images/...' — normalize to public path
+                    if (prop.thumbnail.startsWith('http://') || prop.thumbnail.startsWith('https://') || prop.thumbnail.startsWith('/')) {
+                        imgUrl = prop.thumbnail;
+                    } else {
+                        imgUrl = '/internship/pmg_crm_stage/public/' + prop.thumbnail;
+                    }
+                }
+                const price = prop.price ? `₹${parseFloat(prop.price).toFixed(2)} Cr` : 'Price on request';
+                
+                // Extract BHK from layout
+                let bhk = '';
+                if (prop.layout) {
+                    const bhkMatch = prop.layout.match(/(\d+)\s*BHK/i);
+                    if (bhkMatch) bhk = bhkMatch[1] + ' BHK';
+                }
+                
+                // Format area
+                let areaInfo = '';
+                if (prop.plot_area_sqm && parseInt(prop.plot_area_sqm) > 0) {
+                    areaInfo = `${prop.plot_area_sqm} sqm plot`;
+                }
+                if (prop.built_up_area_sqm && parseInt(prop.built_up_area_sqm) > 0) {
+                    areaInfo += areaInfo ? ` • ${prop.built_up_area_sqm} sqm built` : `${prop.built_up_area_sqm} sqm built`;
+                }
+                
+                // Parse amenities
+                const amenitiesList = prop.amenities ? prop.amenities.split(',').slice(0, 4) : [];
+                const amenityIcons = {
+                    'pool': 'fa-swimming-pool',
+                    'swimming': 'fa-swimming-pool',
+                    'garden': 'fa-leaf',
+                    'parking': 'fa-car',
+                    'security': 'fa-shield-alt',
+                    'gym': 'fa-dumbbell',
+                    'staff': 'fa-user-tie'
+                };
+                
+                // Get description
+                let description = prop.overview || '';
+                if (description.length > 120) {
+                    description = description.substring(0, 120) + '...';
+                }
+                
+                html += `
+                    <div class="property-card-enhanced" onclick="viewProperty(${prop.property_id})">
+                        <img class="card-image" src="${imgUrl}" alt="${prop.property_code}" 
+                             onerror="this.src='https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=400&h=300&fit=crop'">
+                        <div class="card-body">
+                            <div class="card-header">
+                                <div>
+                                    <h4 class="property-title">${prop.property_code}</h4>
+                                    <div class="property-location">
+                                        <i class="fas fa-map-marker-alt me-1"></i>${prop.location || 'Goa'}
+                                    </div>
+                                </div>
+                                <div class="property-price">${price}</div>
+                            </div>
+                            
+                            <div class="property-specs">
+                                ${bhk ? `<span class="spec-badge"><i class="fas fa-bed me-1"></i>${bhk}</span>` : ''}
+                                ${areaInfo ? `<span class="spec-badge"><i class="fas fa-ruler-combined me-1"></i>${areaInfo}</span>` : ''}
+                            </div>
+                            
+                            ${description ? `<p class="property-desc">${description}</p>` : ''}
+                            
+                            ${amenitiesList.length > 0 ? `
+                                <div class="amenities-row">
+                                    ${amenitiesList.map(a => {
+                                        const trimmed = a.trim().toLowerCase();
+                                        let icon = 'fa-check-circle';
+                                        for (const [key, val] of Object.entries(amenityIcons)) {
+                                            if (trimmed.includes(key)) { icon = val; break; }
+                                        }
+                                        return `<span class="amenity-item"><i class="fas ${icon}"></i>${a.trim()}</span>`;
+                                    }).join('')}
+                                </div>
+                            ` : ''}
+                            
+                            <button class="view-btn">
+                                <i class="fas fa-eye"></i> View Details
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += `
+                    </div>
+                    <button class="search-trigger-btn" onclick="window.location.href='ai_property_search.html'">
+                        <i class="fas fa-search"></i> Explore More Properties
+                    </button>
+                </div>
+            `;
+            
+            resultsDiv.innerHTML = html;
+            messagesContainer.appendChild(resultsDiv);
+            scrollToBottom();
+        }
+
+        function viewProperty(propertyId) {
+            // Select property on server first to set context for property-scoped chat
+            showTypingIndicator();
+            fetch(API_BASE, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'select_property', property_id: propertyId, session_id: sessionId })
+            })
+            .then(r => r.json())
+            .then(selData => {
+                hideTypingIndicator();
+                if (selData.success) {
+                    conversationContext = selData.context || conversationContext;
+                    localStorage.setItem('chatbot_context_' + sessionId, JSON.stringify(conversationContext));
+                }
+
+                // Now load property details and show modal
+                const modalEl = document.getElementById('propertyModal');
+                const modal = new bootstrap.Modal(modalEl);
+                const titleEl = document.getElementById('propertyModalTitle');
+                const bodyEl = document.getElementById('propertyModalBody');
+
+                titleEl.textContent = 'Loading...';
+                bodyEl.innerHTML = '<p>Loading property details...</p>';
+                modal.show();
+
+                fetch(`api/get_property.php?id=${propertyId}`)
+                    .then(r => r.json())
+                    .then(data => {
+                        if (!data.success) {
+                            titleEl.textContent = 'Error';
+                            bodyEl.innerHTML = `<p class="text-danger">Could not load property: ${data.error || 'Unknown error'}</p>`;
+                            return;
+                        }
+
+                        const p = data.data;
+                        const img = p.thumbnail || 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1200&h=800&fit=crop';
+                        const layout = p.layout ? `<p><strong>Layout:</strong> ${p.layout}</p>` : '';
+                        const area = (p.plot_area_sqm ? `${p.plot_area_sqm} sqm plot` : '') + (p.built_up_area_sqm ? (p.plot_area_sqm ? ' • ' : '') + `${p.built_up_area_sqm} sqm built` : '');
+                        const areaHtml = area ? `<p><strong>Area:</strong> ${area}</p>` : '';
+                        const amenitiesHtml = p.amenities ? `<p><strong>Amenities:</strong> ${p.amenities}</p>` : '';
+                        const overview = p.overview ? `<p>${p.overview}</p>` : '';
+
+                        titleEl.textContent = (p.property_code || 'Property') + (p.location ? ' — ' + p.location : '');
+
+                        bodyEl.innerHTML = `
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <img src="${img}" alt="${p.property_code}" style="width:100%;height:auto;border-radius:8px;object-fit:cover;">
+                                </div>
+                                <div class="col-md-6">
+                                    <h5>${p.price_formatted || 'Price on request'}</h5>
+                                    ${layout}
+                                    ${areaHtml}
+                                    ${amenitiesHtml}
+                                    ${overview}
+                                    <div class="mt-3">
+                                        <button class="btn btn-outline-secondary" onclick="requestCallback(${propertyId})">Request callback</button>
+                                        <button class="btn btn-outline-info ms-2" onclick="showSurroundings(${propertyId})">Show surroundings</button>
+                                        <button class="btn btn-outline-success ms-2" onclick="showNearbyProperties('${p.location || ''}', ${propertyId})">Show nearby properties</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Small map showing property + POIs -->
+                            <div id="propertyMap" style="height:240px;border-radius:8px;margin-top:12px;overflow:hidden"></div>
+
+                            <!-- Property-scoped chat -->
+                            <hr/>
+                            <div id="propertyChatContainer" style="margin-top:15px;">
+                                <h6>Chat about this property <button class="btn btn-sm btn-outline-danger ms-2" onclick="endPropertyChat(${propertyId})">End property chat</button></h6>
+                                <div id="propertyChatMessages" style="height:200px;overflow-y:auto;border:1px solid #e9ecef;border-radius:8px;padding:10px;background:#fbfbfe"></div>
+                                <div class="d-flex gap-2 mt-2">
+                                    <textarea id="propertyChatInput" class="form-control" placeholder="Ask about nearby schools, hospitals, or amenities..." rows="1" onkeydown="handlePropertyChatKeyDown(event, ${propertyId})"></textarea>
+                                    <button class="btn btn-primary" onclick="sendPropertyChat(${propertyId})">Send</button>
+                                </div>
+                            </div>
+                        `;
+
+                        // Initialize chat area with a welcome message
+                        const pcm = document.getElementById('propertyChatMessages');
+                        pcm.innerHTML = '';
+                        addPropertyChatMessage(`You are now chatting about ${p.property_code || 'this property'}. Ask me about nearby facilities, schools, hospitals, or anything specific.`, 'bot');
+
+                        // Load persisted property chat messages (if any)
+                        (async function() {
+                            try {
+                                const provider = document.getElementById('providerSelect') ? document.getElementById('providerSelect').value : 'auto';
+                                const res = await fetch(API_BASE, {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ action: 'property_chat_get', property_id: propertyId, session_id: sessionId, provider: provider })
+                                });
+                                const dat = await res.json();
+                                if (dat.success && dat.messages && dat.messages.length) {
+                                    pcm.innerHTML = '';
+                                    dat.messages.forEach(m => addPropertyChatMessage(m.content, m.role === 'user' ? 'user' : 'bot'));
+                                }
+                            } catch (e) {
+                                console.warn('Failed to load previous property chat:', e);
+                            }
+
+                            // If we already have property coordinates in context, initialize map centered on property
+                            try {
+                                const lat = conversationContext?.selected_property_lat;
+                                const lng = conversationContext?.selected_property_lng;
+                                if (lat && lng && typeof initPropertyMap === 'function') {
+                                    initPropertyMap(lat, lng, [], { property_code: p.property_code });
+                                }
+                            } catch (e) {
+                                console.warn('Could not init map on property load:', e);
+                            }
+                        })();
+                    })
+                    .catch(err => {
+                        titleEl.textContent = 'Error';
+                        bodyEl.innerHTML = '<p class="text-danger">Error fetching property details.</p>';
+                    });
+            })
+            .catch(e => {
+                hideTypingIndicator();
+                console.error('select_property failed', e);
+                // proceed to load property details even if selection fails
+                viewPropertyFallback(propertyId);
+            });
+        }
+
+        function viewPropertyFallback(propertyId) {
+            // Fallback loader when selecting property fails
+            const modalEl = document.getElementById('propertyModal');
+            const modal = new bootstrap.Modal(modalEl);
+            const titleEl = document.getElementById('propertyModalTitle');
+            const bodyEl = document.getElementById('propertyModalBody');
+
+            titleEl.textContent = 'Loading...';
+            bodyEl.innerHTML = '<p>Loading property details...</p>';
+            modal.show();
+
+            fetch(`api/get_property.php?id=${propertyId}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.success) {
+                        titleEl.textContent = 'Error';
+                        bodyEl.innerHTML = `<p class="text-danger">Could not load property: ${data.error || 'Unknown error'}</p>`;
+                        return;
+                    }
+
+                    const p = data.data;
+                    const img = p.thumbnail || 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1200&h=800&fit=crop';
+                    const layout = p.layout ? `<p><strong>Layout:</strong> ${p.layout}</p>` : '';
+                    const area = (p.plot_area_sqm ? `${p.plot_area_sqm} sqm plot` : '') + (p.built_up_area_sqm ? (p.plot_area_sqm ? ' • ' : '') + `${p.built_up_area_sqm} sqm built` : '');
+                    const areaHtml = area ? `<p><strong>Area:</strong> ${area}</p>` : '';
+                    const amenitiesHtml = p.amenities ? `<p><strong>Amenities:</strong> ${p.amenities}</p>` : '';
+                    const overview = p.overview ? `<p>${p.overview}</p>` : '';
+
+                    titleEl.textContent = (p.property_code || 'Property') + (p.location ? ' — ' + p.location : '');
+
+                    bodyEl.innerHTML = `
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <img src="${img}" alt="${p.property_code}" style="width:100%;height:auto;border-radius:8px;object-fit:cover;">
+                            </div>
+                            <div class="col-md-6">
+                                <h5>${p.price_formatted || 'Price on request'}</h5>
+                                ${layout}
+                                ${areaHtml}
+                                ${amenitiesHtml}
+                                ${overview}
+                                <div class="mt-3">
+                                    <button class="btn btn-outline-secondary" onclick="requestCallback(${propertyId})">Request callback</button>
+                                    <button class="btn btn-outline-info ms-2" onclick="showSurroundings(${propertyId})">Show surroundings</button>
+                                    <button class="btn btn-outline-success ms-2" onclick="showNearbyProperties('${p.location || ''}', ${propertyId})">Show nearby properties</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                })
+                .catch(err => {
+                    titleEl.textContent = 'Error';
+                    bodyEl.innerHTML = '<p class="text-danger">Error fetching property details.</p>';
+                });
+        }
+
+        function requestCallback(propertyId) {
+            // Keep the modal open, and place the request into the property-scoped chat instead
+            addMessageToUI(`I am interested in property ${propertyId}. Please arrange a callback.`, 'user');
+            addPropertyChatMessage('Thanks — I have noted your interest and will notify our agent. We will contact you shortly.', 'bot');
+
+            // Optionally send a backend notification (non-blocking)
+            fetch(API_BASE, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'note_interest', property_id: propertyId, session_id: sessionId })
+            }).catch(e => console.warn('Failed to record interest:', e));
+        }
+
+        async function showSurroundings(propertyId) {
+            showTypingIndicator();
+            // Select property on server to populate selected_property_lat/lng
+            try {
+                const sel = await fetch(API_BASE, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'select_property', property_id: propertyId, session_id: sessionId })
+                });
+                const selData = await sel.json();
+                hideTypingIndicator();
+                if (!selData.success) {
+                    addMessageToUI('Could not select property: ' + (selData.error || 'Unknown'), 'bot');
+                    return;
+                }
+
+                // Ask chatbot for nearby POIs using selected property context
+                showTypingIndicator();
+                const chatRes = await fetch(API_BASE, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'chat', message: 'what is nearby', session_id: sessionId, context: selData.context })
+                });
+                const chatJson = await chatRes.json();
+                hideTypingIndicator();
+                if (chatJson.success && chatJson.nearby_places && chatJson.nearby_places.length > 0) {
+                    // Render nearby places in modal
+                    const bodyEl = document.getElementById('propertyModalBody');
+                    // Sort to show top-ranked places first if available
+                    const listPlaces = chatJson.nearby_places.slice().sort((a,b)=>{
+                        const ar = a.top_rank || 999; const br = b.top_rank || 999; if (ar !== br) return ar - br;
+                        const ra = a.rating || 0; const rb = b.rating || 0; return rb - ra;
+                    });
+
+                    let html = '<h5>Nearby places</h5><ul class="list-group mb-3">';
+                    listPlaces.slice(0,10).forEach(p => {
+                        const mapsUrl = (p.lat && p.lng) ? `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name)}`;
+                        const rank = p.top_rank ? `<span class="badge bg-warning text-dark me-2">#${p.top_rank}</span>` : '';
+                        const ratingText = p.rating ? ` • ${p.rating}★` : '';
+                        html += `<li class="list-group-item d-flex justify-content-between align-items-center"><div>${rank}<strong>${p.name}</strong><br/><small>${p.type} • ${p.vicinity}${ratingText}</small></div><div class="d-flex gap-2 align-items-center"><a class="btn btn-sm btn-outline-primary" target="_blank" href="${mapsUrl}">Open in Google Maps</a><span class="badge bg-primary rounded-pill">${p.distance_km} km</span></div></li>`;
+                    });
+                    html += '</ul>';
+                    bodyEl.insertAdjacentHTML('beforeend', html);
+
+                    // Also append a short message to the property chat if open
+                    addPropertyChatMessage('I found several nearby places. Use the list to explore or ask for specifics. I have pinned the top-rated picks on the map.', 'bot');
+
+                    // Initialize the map with property + POI markers if we have coordinates
+                    try {
+                        const lat = selData?.context?.selected_property_lat;
+                        const lng = selData?.context?.selected_property_lng;
+                        if (lat && lng && typeof initPropertyMap === 'function') {
+                            initPropertyMap(lat, lng, chatJson.nearby_places || [], { property_code: selData.context.selected_property_code });
+                        }
+                    } catch (e) {
+                        console.warn('Failed to update map with POIs', e);
+                    }
+                } else {
+
+                    // Also append a short message to the property chat if open
+                    addPropertyChatMessage('I found several nearby places. Use the list to explore or ask for specifics.', 'bot');
+
+                    // Initialize the map with property + POI markers if we have coordinates
+                    try {
+                        const lat = selData?.context?.selected_property_lat;
+                        const lng = selData?.context?.selected_property_lng;
+                        if (lat && lng && typeof initPropertyMap === 'function') {
+                            initPropertyMap(lat, lng, chatJson.nearby_places || [], { property_code: selData.context.selected_property_code });
+                        }
+                    } catch (e) {
+                        console.warn('Failed to update map with POIs', e);
+                    }
+
+                    // If Places API failed due to authorization or quota, present a helpful fallback to open Google Maps search
+                    const bodyEl = document.getElementById('propertyModalBody');
+                    if (chatJson && typeof chatJson.message === 'string' && /Places API|couldn't fetch nearby places|could not fetch nearby places|I couldn't fetch nearby places/i.test(chatJson.message)) {
+                        const locText = selData?.context?.selected_property_code || selData?.context?.selected_property_code || 'this area';
+                        const query = encodeURIComponent('schools near ' + (locText || 'Siolim') + ', Goa');
+                        const alertHtml = `\n                            <div class="alert alert-warning">Nearby place search is currently unavailable due to the Google Maps API (Places/Geocoding) being restricted or returning an error. You can open Google Maps to search for results instead.</div>\n                            <a class="btn btn-primary mb-3" target="_blank" href="https://www.google.com/maps/search/?api=1&query=${query}">Search schools on Google Maps</a>\n                        `;
+                        bodyEl.insertAdjacentHTML('beforeend', alertHtml);
+                        addMessageToUI('Nearby place lookup is currently limited by our Maps API key; I have provided a Google Maps search link you can use.', 'bot');
+                    } else {
+                        addMessageToUI('No nearby places found for this property.', 'bot');
+                    }
+                }
+            } catch (e) {
+                hideTypingIndicator();
+                console.error('showSurroundings error', e);
+                addMessageToUI('Error fetching surroundings.', 'bot');
+
+                // Offer to search for matching properties in property chat — only when no usable results are available
+                try {
+                    if (!(selData && Array.isArray(selData.search_results) && selData.search_results.length > 0) && !(chatJson && Array.isArray(chatJson.nearby_places) && chatJson.nearby_places.length > 0)) {
+                        addOfferSearchMessage(propertyId);
+                    } else {
+                        console.info('Fallback search offer suppressed because results were available');
+                    }
+                } catch (ie) { console.warn('Could not show fallback offer', ie); }
+            }
+        }
+
+        async function showNearbyProperties(location, propertyId) {
+            showTypingIndicator();
+            try {
+                // If location empty, try selecting property to derive location
+                if (!location) {
+                    const sel = await fetch(API_BASE, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'select_property', property_id: propertyId, session_id: sessionId })
+                    });
+                    const selData = await sel.json();
+                    if (selData.success && selData.context && selData.context.selected_property_code) {
+                        location = selData.context.selected_property_code; // fallback to code
+                    }
+                }
+
+                // Call chatbot search API with location in context
+                const payload = { action: 'search', session_id: sessionId, context: Object.assign({}, conversationContext || {}, { locations: [location] }) };
+                const res = await fetch(API_BASE, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                hideTypingIndicator();
+                if (data.success && data.results && data.results.length > 0) {
+                    addMessageToUI(`I found ${data.results.length} nearby properties with price and location; showing top matches.`, 'bot', true, data.results);
+                    displaySearchResults(data.results);
+                } else {
+                    addMessageToUI('No nearby properties with price and location were found.', 'bot');
+                }
+            } catch (e) {
+                hideTypingIndicator();
+                console.error('showNearbyProperties error', e);
+                addMessageToUI('Error fetching nearby properties.', 'bot');
+            }
+        }
+
+        // Property-scoped chat helpers
+        function addPropertyChatMessage(content, role = 'bot') {
+            const container = document.getElementById('propertyChatMessages');
+            if (!container) return;
+            const wrapper = document.createElement('div');
+            wrapper.className = 'p-2';
+            wrapper.innerHTML = `<div class="small text-muted">${role === 'user' ? '<strong>You:</strong>' : '<strong>Agent:</strong>'}</div><div>${content}</div>`;
+            container.appendChild(wrapper);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Minimal Leaflet-based map helpers for property modal (with clustering + custom icons)
+        let propertyMap = null;
+        let propertyMapMarkers = [];
+        let propertyMarkerCluster = null;
+
+        function getPoiIcon(type, highlightLevel) {
+            // highlightLevel: 1 => best (gold), 2-5 => special color, else default per type
+            const baseColors = {
+                'beach': '#00b4d8',
+                'tourist_attraction': '#ff7b00',
+                'restaurant': '#ff4757',
+                'park': '#2ed573',
+                'natural_feature': '#1e90ff',
+                'default': '#6c757d'
+            };
+            let color = baseColors[type] || baseColors['default'];
+            if (highlightLevel === 1) color = '#FFD700'; // gold for best
+            else if (highlightLevel && highlightLevel <= 5) color = '#ffb74d'; // amber for top 2-5
+            const svg = encodeURIComponent(`<?xml version="1.0" encoding="UTF-8"?><svg xmlns='http://www.w3.org/2000/svg' width='34' height='34'><circle cx='17' cy='14' r='9' fill='${color}' stroke='#fff' stroke-width='2'/><path d='M17 24 L17 34' stroke='${color}' stroke-width='3' stroke-linecap='round'/></svg>`);
+            return L.icon({
+                iconUrl: 'data:image/svg+xml;utf8,' + svg,
+                iconSize: [34,34],
+                iconAnchor: [17,34],
+                popupAnchor: [0,-34]
+            });
+        }
+
+        function ensurePropertyMap() {
+            const el = document.getElementById('propertyMap');
+            if (!el) return null;
+            if (!propertyMap) {
+                console.debug('Initializing propertyMap');
+                propertyMap = L.map('propertyMap', { zoomControl: true, attributionControl: false });
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19
+                }).addTo(propertyMap);
+
+                // Create a marker cluster group
+                propertyMarkerCluster = L.markerClusterGroup();
+                propertyMap.addLayer(propertyMarkerCluster);
+
+                // When the modal is shown, Leaflet needs a resize/invalidate to render properly
+                const modalEl = document.getElementById('propertyModal');
+                if (modalEl) {
+                    modalEl.addEventListener('shown.bs.modal', function() {
+                        try {
+                            setTimeout(function() {
+                                if (propertyMap) {
+                                    propertyMap.invalidateSize();
+                                    if (propertyMapMarkers && propertyMapMarkers.length > 0) {
+                                        try { const group = L.featureGroup(propertyMapMarkers); propertyMap.fitBounds(group.getBounds().pad(0.2)); } catch(e){ console.warn('fitBounds failed on shown.bs.modal', e); }
+                                    }
+                                }
+                            }, 250);
+                        } catch (e) {
+                            console.warn('modal shown handler failed', e);
+                        }
+                    });
+                }
+
+                // Also ensure a small deferred invalidation after first tile load
+                setTimeout(function(){
+                    try { propertyMap.invalidateSize(); } catch(e) { console.warn('invalidateSize initial failed', e); }
+                }, 300);
+            }
+            return propertyMap;
+        }
+        function clearPropertyMapMarkers() {
+            if (!propertyMap) return;
+            if (propertyMarkerCluster) propertyMarkerCluster.clearLayers();
+            propertyMapMarkers = [];
+        }
+        function initPropertyMap(lat, lng, places = [], propInfo = null) {
+            const map = ensurePropertyMap();
+            if (!map) return;
+            clearPropertyMapMarkers();
+
+            try {
+                map.setView([lat, lng], 13);
+            } catch (e) {
+                console.warn('Map setView failed', e);
+            }
+
+            // Property marker (distinct icon)
+            const propIconSvg = encodeURIComponent("<?xml version='1.0' encoding='UTF-8'?><svg xmlns='http://www.w3.org/2000/svg' width='36' height='36'><circle cx='18' cy='12' r='9' fill='#764ba2' stroke='#fff' stroke-width='2'/><path d='M18 22 L18 36' stroke='#764ba2' stroke-width='3' stroke-linecap='round'/></svg>");
+            const propIcon = L.icon({ iconUrl: 'data:image/svg+xml;utf8,' + propIconSvg, iconSize: [36,36], iconAnchor: [18,36], popupAnchor: [0,-36] });
+            const propMarker = L.marker([lat, lng], { title: propInfo?.property_code || 'Property', icon: propIcon });
+            if (propInfo?.property_code) propMarker.bindPopup(`<strong>${propInfo.property_code}</strong>`);
+            propertyMarkerCluster.addLayer(propMarker);
+            propertyMapMarkers.push(propMarker);
+
+            // POI markers (clustered)
+            (places || []).slice(0, 50).forEach(p => {
+                if (!p.lat || !p.lng) return;
+                const highlight = p.top_rank || null;
+                const icon = getPoiIcon(p.type, highlight);
+                const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
+                const ratingText = p.rating ? ` • Rating: ${p.rating}` : '';
+                const popup = `<strong>${p.name}</strong><br/><small>${p.type} • ${p.vicinity || ''}${ratingText}</small><br/><a href="${mapsUrl}" target="_blank">Open in Google Maps</a>`;
+                const m = L.marker([p.lat, p.lng], { icon }).bindPopup(popup);
+                propertyMarkerCluster.addLayer(m);
+                propertyMapMarkers.push(m);
+
+                // If this is the top-ranked (best) place, open its popup and pan to it after a short delay
+                if (p.top_rank === 1) {
+                    try {
+                        setTimeout(function() {
+                            m.openPopup();
+                            if (map) map.panTo([p.lat, p.lng]);
+                        }, 350);
+                    } catch (e) { console.warn('Failed to open top POI popup', e); }
+                }
+            });
+
+            // Give the browser a brief moment to layout the modal and then fit bounds and invalidate size
+            setTimeout(function() {
+                try {
+                    if (propertyMapMarkers.length > 0) {
+                        const group = L.featureGroup(propertyMapMarkers);
+                        map.fitBounds(group.getBounds().pad(0.2));
+                    } else {
+                        map.setView([lat, lng], 13);
+                    }
+                    map.invalidateSize();
+                } catch (e) {
+                    console.warn('Map fit/invalidation failed', e);
+                }
+            }, 250);
+        }
+
+        // End property chat action (clears server-side draft for this property)
+        async function endPropertyChat(propertyId) {
+            if (!confirm('End the property chat? This will permanently clear the chat draft for this property in this session.')) return;
+            try {
+                const res = await fetch(API_BASE, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'property_chat_clear', property_id: propertyId, session_id: sessionId })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    const pcm = document.getElementById('propertyChatMessages');
+                    if (pcm) pcm.innerHTML = '';
+                    addPropertyChatMessage('Property chat cleared.', 'bot');
+                } else {
+                    addPropertyChatMessage('Failed to clear property chat: ' + (data.error || ''), 'bot');
+                }
+            } catch (e) {
+                console.error('endPropertyChat error', e);
+                addPropertyChatMessage('Error clearing property chat. Please try again.', 'bot');
+            }
+        }
+
+        async function sendPropertyChat(propertyId) {
+            const input = document.getElementById('propertyChatInput');
+            if (!input) return;
+            const msg = input.value.trim();
+            if (!msg) return;
+
+            // Check LLM health quickly
+            try {
+                const stat = await fetchLlmStatus();
+                if (stat && stat.status && stat.status.state === 'open') {
+                    addPropertyChatMessage('Note: the AI assistant is currently degraded; I will still attempt to answer but results may be limited. You can also ask me to search for matching properties.', 'bot');
+                }
+            } catch (e) { /* ignore */ }
+
+            // Add to property chat UI
+            addPropertyChatMessage(msg, 'user');
+            input.value = '';
+
+            // Ensure server knows the selected property (avoid race conditions)
+            try {
+                const sel = await fetch(API_BASE, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'select_property', property_id: propertyId, session_id: sessionId })
+                });
+                const selData = await sel.json();
+                if (selData.success) {
+                    conversationContext = selData.context || conversationContext;
+                    localStorage.setItem('chatbot_context_' + sessionId, JSON.stringify(conversationContext));
+                }
+            } catch (e) {
+                console.warn('Could not ensure selected property on server before chat:', e);
+            }
+
+            // Call chatbot API with selected property in context
+            try {
+                const provider = document.getElementById('providerSelect') ? document.getElementById('providerSelect').value : 'auto';
+                const res = await fetch(API_BASE, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'chat', message: msg, session_id: sessionId, context: Object.assign({}, conversationContext || {}, { selected_property_id: propertyId }), provider: provider })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    // Show assistant reply in property chat
+                    addPropertyChatMessage(data.message, 'bot');
+                    // Persist updated context
+                    conversationContext = data.context || conversationContext;
+                    localStorage.setItem('chatbot_context_' + sessionId, JSON.stringify(conversationContext));
+
+                    // If assistant indicates missing geocode, offer to run a location-based search
+                    if (typeof data.message === 'string' && /no (coordinates|geocod)/i.test(data.message)) {
+                        addPropertyChatMessage('I could not find exact coordinates for this property; would you like me to search nearby places by location name?', 'bot');
+                        addOfferSearchMessage(propertyId);
+                    }
+
+                    // If nearby places were returned with the assistant reply, initialize the map (so users see markers immediately)
+                    if (data.nearby_places && data.nearby_places.length > 0) {
+                        try {
+                            const lat = conversationContext?.selected_property_lat;
+                            const lng = conversationContext?.selected_property_lng;
+                            if (lat && lng && typeof initPropertyMap === 'function') {
+                                initPropertyMap(lat, lng, data.nearby_places, { property_code: conversationContext.selected_property_code });
+                                addPropertyChatMessage('I have placed nearby points of interest on the map for you to explore.', 'bot');
+                            } else {
+                                addPropertyChatMessage('I found nearby places; open the property details to view them on a map.', 'bot');
+                            }
+                        } catch (e) {
+                            console.warn('Failed to init map from property chat results', e);
+                        }
+                    }
+
+                } else {
+                    addPropertyChatMessage('Error: ' + (data.error || 'Unknown error'), 'bot');
+                }
+            } catch (e) {
+                console.error('sendPropertyChat error', e);
+                addPropertyChatMessage('Error sending message. Please try again.', 'bot');
+
+                // Offer to search for matching properties as a fallback — only when no results were produced
+                try {
+                    if (!(data && Array.isArray(data.search_results) && data.search_results.length > 0) && !(data && Array.isArray(data.nearby_places) && data.nearby_places.length > 0)) {
+                        addOfferSearchMessage(propertyId);
+                    } else {
+                        console.info('Fallback offer suppressed (search/nearby results present)');
+                    }
+                } catch (ie) { console.warn('Could not show fallback offer', ie); }
+            }
+        }
+
+        function handlePropertyChatKeyDown(evt, propertyId) {
+            if (evt.key === 'Enter' && !evt.shiftKey) {
+                evt.preventDefault();
+                sendPropertyChat(propertyId);
+            }
+        }
+
+        // Offer to search for matching properties from inside property chat
+        // NOTE: this is a visible fallback offered to users when the assistant cannot produce a reply.
+        // Keep the text explicit but avoid showing it when the service already returned usable search results.
+        function addOfferSearchMessage(propertyId) {
+            const msg = `Agent: I couldn't complete that request right now. Would you like me to search for matching properties instead?`;
+            addPropertyChatMessage(msg, 'bot');
+
+            const container = document.getElementById('propertyChatMessages');
+            if (!container) return;
+            const wrapper = document.createElement('div');
+            wrapper.className = 'p-2';
+            wrapper.innerHTML = `
+                <div class="d-flex gap-2 mt-2">
+                    <button class="btn btn-sm btn-primary" onclick="searchMatchingProperties(${propertyId})">Yes — search</button>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="addPropertyChatMessage('No thanks', 'user')">No thanks</button>
+                </div>
+            `;
+            container.appendChild(wrapper);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function searchMatchingProperties(propertyId) {
+            // Inform user
+            addPropertyChatMessage('Searching for properties similar to this one; I will show top matches here shortly.', 'bot');
+
+            try {
+                // Ensure property is selected and context has coords/location
+                const sel = await fetch(API_BASE, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'select_property', property_id: propertyId, session_id: sessionId })
+                });
+                const selData = await sel.json();
+                if (!selData.success) {
+                    addPropertyChatMessage('Could not select property to run the search. Please try again later.', 'bot');
+                    return;
+                }
+                // Fetch property details to extract location and amenities
+                const r = await fetch(`api/get_property.php?id=${propertyId}`);
+                const propResp = await r.json();
+                if (!propResp.success) {
+                    addPropertyChatMessage('Could not load property details to build search criteria.', 'bot');
+                    return;
+                }
+                const p = propResp.data;
+
+                // Build search context: prefer exact location and amenities
+                const searchCtx = Object.assign({}, conversationContext || {});
+                searchCtx.locations = searchCtx.locations || [];
+                if (p.location && !searchCtx.locations.includes(p.location)) searchCtx.locations.unshift(p.location);
+
+                // Add amenities as features if available
+                if (p.amenities) {
+                    const feats = p.amenities.split(',').map(s=>s.trim()).filter(Boolean);
+                    searchCtx.features = Array.from(new Set([...(searchCtx.features||[]), ...feats]));
+                }
+
+                // Call server 'search' action
+                const sres = await fetch(API_BASE, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'search', session_id: sessionId, context: searchCtx })
+                });
+                const sjson = await sres.json();
+                if (!sjson.success) {
+                    addPropertyChatMessage('Search failed. Please try again later.', 'bot');
+                    return;
+                }
+
+                const results = sjson.results || [];
+                if (results.length === 0) {
+                    addPropertyChatMessage('I could not find any matching properties for this criteria.', 'bot');
+                    return;
+                }
+
+                addPropertyChatMessage(`I found ${results.length} matching properties — showing top matches in the chat.`, 'bot');
+                // Display in main chat and also notify property chat
+                addMessageToUI(`Here are properties similar to the selected one:`, 'bot');
+                displaySearchResults(results);
+
+            } catch (e) {
+                console.error('searchMatchingProperties failed', e);
+                addPropertyChatMessage('An error occurred while searching. Please try again later.', 'bot');
+            }
+        }
+
+        function startNewConversation() {
+            if (!confirm('Start a new conversation? Your current chat will be cleared.')) return;
+            
+            // Clear storage
+            localStorage.removeItem('chatbot_context_' + sessionId);
+            
+            // Ask server to reset and clear any server-side property chat drafts
+            fetch(API_BASE, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'reset', session_id: sessionId })
+            }).catch(e => console.warn('Server reset failed:', e));
+
+            // Generate new session
+            sessionId = generateSessionId();
+            localStorage.setItem('chatbot_session_id', sessionId);
+            conversationContext = null;
+            
+            // Clear UI
+            document.getElementById('chatMessages').innerHTML = '';
+            document.getElementById('quickActions').style.display = 'flex';
+            updateRequirementsUI();
+            
+            // Reset LLM status indicator text
+            const s = document.getElementById('llmStatusText'); if (s) s.textContent = 'checking...';
+            const dot = document.querySelector('.chat-header .status-dot'); if (dot) dot.style.background = '#4ade80';
+
+            // Show welcome message
+            showWelcomeMessage();
+        }
+
+        // Build a simple natural-language query from the gathered context
+        function buildQueryFromContext(ctx) {
+            if (!ctx) return '';
+            const parts = [];
+            if (ctx.property_types && ctx.property_types.length) parts.push(ctx.property_types.join(' or '));
+            if (ctx.locations && ctx.locations.length) parts.push('in ' + ctx.locations.join(', '));
+            if (ctx.features && ctx.features.length) parts.push('with ' + ctx.features.join(', '));
+            if (ctx.min_price_cr && ctx.max_price_cr) parts.push(`between ${ctx.min_price_cr} and ${ctx.max_price_cr} Cr`);
+            else if (ctx.min_price_cr) parts.push(`above ${ctx.min_price_cr} Cr`);
+            else if (ctx.max_price_cr) parts.push(`under ${ctx.max_price_cr} Cr`);
+            if (ctx.min_bedrooms) parts.push(ctx.min_bedrooms + '+ BHK');
+            return parts.join(' ');
+        }
+
+        async function triggerSearch() {
+            if (!conversationContext) {
+                addMessageToUI('Please tell me more about what you\'re looking for first!', 'bot');
+                return;
+            }
+
+            showTypingIndicator();
+            let sendBtn = document.getElementById('sendBtn');
+            if (sendBtn) sendBtn.disabled = true;
+
+            // Try the chatbot API 'search' action first (robust to JSON/form fallback)
+            async function callChatbotSearch() {
+                // Prefer JSON POST
+                try {
+                    const res = await fetch(API_BASE, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'search', session_id: sessionId, context: conversationContext })
+                    });
+
+                    if (res.status === 405) {
+                        // Fallback to form-encoded
+                        const r2 = await fetch(API_BASE, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                            body: new URLSearchParams({ action: 'search', session_id: sessionId, context: JSON.stringify(conversationContext) })
+                        });
+                        if (!r2.ok) throw new Error('Chatbot search fallback failed: HTTP ' + r2.status);
+                        return r2.json();
+                    }
+
+                    if (!res.ok) {
+                        const txt = await res.text();
+                        throw new Error('Chatbot search failed: HTTP ' + res.status + ' - ' + txt);
+                    }
+
+                    return res.json();
+                } catch (e) {
+                    console.warn('Chatbot search attempt failed:', e);
+                    return null;
+                }
+            }
+
+            try {
+                const chatRes = await callChatbotSearch();
+                hideTypingIndicator();
+
+                if (chatRes && chatRes.success && chatRes.results && chatRes.results.length > 0) {
+                    addMessageToUI(`I found ${chatRes.results.length} properties; showing top matches.`, 'bot', true, chatRes.results);
+                    displaySearchResults(chatRes.results);
+                    if (sendBtn) sendBtn.disabled = false;
+                    return;
+                }
+
+                // Fallback: call property_search.php (same logic as the search page)
+                const query = buildQueryFromContext(conversationContext) || (conversationContext.conversation_history && conversationContext.conversation_history.slice(-1)[0]?.content) || '';
+                if (!query) {
+                    addMessageToUI('I need more details to perform a search. Tell me a location, budget, or property type.', 'bot');
+                    if (sendBtn) sendBtn.disabled = false;
+                    return;
+                }
+
+                const apiUrl = '/internship/pmg_crm_stage/public/api/property_search.php';
+
+                function postJson() {
+                    return fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ query: query, limit: 10, search_type: 'rag' })
+                    }).then(r => r);
+                }
+                function postForm() {
+                    return fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: new URLSearchParams({ query: query, limit: 10, search_type: 'rag' })
+                    }).then(r => r);
+                }
+
+                // Try JSON POST first
+                let resp = await postJson().catch(() => null);
+                if (!resp || resp.status === 405) {
+                    resp = await postForm();
+                }
+
+                if (!resp || !resp.ok) {
+                    const errTxt = resp ? await resp.text() : 'No response from server';
+                    hideTypingIndicator();
+                    addMessageToUI('Property search error: ' + (errTxt ? errTxt.substring(0, 200) : ''), 'bot');
+                    if (sendBtn) sendBtn.disabled = false;
+                    return;
+                }
+
+                const text = await resp.text();
+                let parsed;
+                try {
+                    parsed = JSON.parse(text);
+                } catch (parseErr) {
+                    hideTypingIndicator();
+                    console.error('Property search JSON parse error:', parseErr, text);
+                    addMessageToUI('Property search returned invalid data.', 'bot');
+                    if (sendBtn) sendBtn.disabled = false;
+                    return;
+                }
+
+                hideTypingIndicator();
+
+                if (parsed && parsed.properties && parsed.properties.length > 0) {
+                    addMessageToUI(`I found ${parsed.total_results || parsed.properties.length} properties; showing top matches.`, 'bot', true, parsed.properties);
+                    displaySearchResults(parsed.properties);
+                } else {
+                    // Last attempt: server-side DB search via chatbot API 'search' action
+                    try {
+                        const dbResp = await fetch(API_BASE, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ action: 'search', session_id: sessionId, context: conversationContext })
+                        });
+                        const dbData = await dbResp.json();
+                        if (dbData.success && dbData.results && dbData.results.length > 0) {
+                            addMessageToUI(`I found ${dbData.results.length} properties (DB search); showing top matches.`, 'bot', true, dbData.results);
+                            displaySearchResults(dbData.results);
+                        } else {
+                            addMessageToUI('I couldn\'t find any properties matching your criteria. Try broadening your requirements (e.g., increase budget or remove some filters).', 'bot');
+                        }
+                    } catch (e) {
+                        console.warn('DB fallback failed:', e);
+                        addMessageToUI('I couldn\'t find any properties and the fallback search failed. Please try again later.', 'bot');
+                    }
+                }
+            } catch (error) {
+                console.error('triggerSearch error:', error);
+                hideTypingIndicator();
+                addMessageToUI('An error occurred performing the search. Please try again.', 'bot');
+            } finally {
+                if (sendBtn) sendBtn.disabled = false;
+            }
+        }
+
+        // --- Dream Builder Wizard (Iterative narrowing chat) ---
+        // Floating starter button and modal-driven wizard that collects user requirements
+        // Debug panel helper (developer-only): enable by adding ?debugchat=1 to the page URL
+        function initChatDebugPanel() {
+            try {
+                const show = new URLSearchParams(window.location.search).get('debugchat') === '1';
+                if (!show) return;
+
+                const panel = document.createElement('div');
+                panel.id = 'chatDebugPanel';
+                panel.style.position = 'fixed';
+                panel.style.right = '12px';
+                panel.style.top = '72px';
+                panel.style.width = '360px';
+                panel.style.maxHeight = '45vh';
+                panel.style.overflow = 'auto';
+                panel.style.zIndex = 99999;
+                panel.style.background = 'rgba(255,255,255,0.98)';
+                panel.style.border = '1px solid rgba(0,0,0,0.06)';
+                panel.style.boxShadow = '0 6px 24px rgba(0,0,0,0.12)';
+                panel.style.borderRadius = '8px';
+                panel.style.fontSize = '12px';
+                panel.style.padding = '8px';
+
+                panel.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+                        <strong style="font-size:13px">Chat Debug</strong>
+                        <div>
+                            <button id="chatDebugClear" class="btn btn-sm btn-outline-secondary">Clear</button>
+                            <button id="chatDebugClose" class="btn btn-sm btn-outline-secondary ms-1">Close</button>
+                        </div>
+                    </div>
+                    <div id="chatDebugEntries" style="max-height:36vh;overflow:auto;font-family:monospace;white-space:pre-wrap"></div>
+                `;
+                document.body.appendChild(panel);
+
+                document.getElementById('chatDebugClear').addEventListener('click', () => { document.getElementById('chatDebugEntries').innerHTML = ''; });
+                document.getElementById('chatDebugClose').addEventListener('click', () => { panel.remove(); });
+
+                window.chatDebugLog = function (type, obj) {
+                    try {
+                        const container = document.getElementById('chatDebugEntries');
+                        const entry = document.createElement('div');
+                        const text = (typeof obj === 'string') ? obj : JSON.stringify(obj, null, 2);
+                        entry.innerHTML = `<div style="border-top:1px solid #eee;padding:6px 0"><strong>[${new Date().toISOString()}] ${type}</strong><div style="margin-top:4px">${text}</div></div>`;
+                        container.appendChild(entry);
+                        container.scrollTop = container.scrollHeight;
+                    } catch (e) { console.warn('chatDebugLog failed', e); }
+                };
+
+                window.addEventListener('error', e => { window.chatDebugLog('js_error', `${e.message} @ ${e.filename}:${e.lineno}`); });
+                window.addEventListener('unhandledrejection', e => { window.chatDebugLog('unhandled_rejection', e.reason ? (typeof e.reason === 'object' ? JSON.stringify(e.reason) : String(e.reason)) : String(e)); });
+
+                // also expose a quick helper for console
+                console.log('Chat debug panel enabled — use chatDebugLog(type,obj) to write entries.');
+            } catch (e) { console.warn('initChatDebugPanel failed', e); }
+        }
+
+        // Initialize debug panel once DOM is ready
+        try { initChatDebugPanel(); } catch (e) { /* ignore */ }
+
+        function openDreamBuilder() {
+            const modalEl = document.getElementById('dreamBuilderModal');
+            const modal = new bootstrap.Modal(modalEl);
+            // initialize wizard state if missing, preserve existing answers
+            if (!window.dreamBuilder) {
+                window.dreamBuilder = {
+                    step: 0,
+                    questions: [
+                        { id: 'budget', label: 'Budget range (min - max)', type: 'text', placeholder: 'e.g., 200000-350000' },
+                        { id: 'musts', label: 'Top 3 must-have features', type: 'text', placeholder: 'e.g., 3BR, garage, garden' },
+                        { id: 'nices', label: 'Nice-to-have features (comma separated)', type: 'text', placeholder: 'e.g., pool, sea view' },
+                        { id: 'location', label: 'Preferred neighbourhood or point (city, area or address)', type: 'text', placeholder: 'e.g., Calangute, within 5km of beach' },
+                        { id: 'dealbreakers', label: 'Deal-breakers (e.g., no stairs)', type: 'text', placeholder: 'e.g., no stairs, no pets' },
+                        { id: 'weights', label: 'Weight important areas (price:%, features:%, location:%)', type: 'text', placeholder: 'e.g., price:60,features:30,location:10' }
+                    ],
+                    answers: {}
+                };
+            }
+            // reset to step 0 when opening, but preserve answers so user can refine
+            window.dreamBuilder.step = 0;
+            // restore UI to wizard body
+            document.getElementById('dbWizardBody').style.display = 'block';
+            document.getElementById('dbSummaryBody').style.display = 'none';
+            document.getElementById('dbResultsBody').style.display = 'none';
+            renderDreamStep();
+            modal.show();
+        }
+
+        function renderDreamStep() {
+            const state = window.dreamBuilder;
+            const step = state.step;
+            const q = state.questions[step];
+            document.getElementById('dbStepLabel').textContent = `Question ${step+1} / ${state.questions.length}`;
+            document.getElementById('dbQuestionText').textContent = q.label;
+            const input = document.getElementById('dbQuestionInput');
+            input.placeholder = q.placeholder;
+            input.value = state.answers[q.id] || '';
+            document.getElementById('dbPrevBtn').disabled = (step === 0);
+            document.getElementById('dbNextBtn').textContent = (step === state.questions.length - 1) ? 'Review' : 'Next';
+        }
+
+        function dreamPrev() {
+            const state = window.dreamBuilder;
+            if (state.step > 0) { state.step -= 1; renderDreamStep(); }
+        }
+
+        function dreamNext() {
+            const state = window.dreamBuilder;
+            const q = state.questions[state.step];
+            const val = document.getElementById('dbQuestionInput').value.trim();
+            if (!val && q.id === 'budget') { alert('Please enter a budget range.'); return; }
+            state.answers[q.id] = val;
+            if (state.step < state.questions.length - 1) { state.step += 1; renderDreamStep(); return; }
+            // last step -> show summary
+            renderDreamSummary();
+        }
+
+        function renderDreamSummary() {
+            const state = window.dreamBuilder;
+            const container = document.getElementById('dbSummary');
+            container.innerHTML = '';
+            const musts = state.answers.musts || '';
+            const nices = state.answers.nices || '';
+            const budget = state.answers.budget || '';
+            const loc = state.answers.location || '';
+            const db = state.answers.dealbreakers || '';
+            const weights = state.answers.weights || '';
+            const html = `
+                <p><strong>Budget:</strong> ${budget}</p>
+                <p><strong>Must-haves:</strong> ${musts}</p>
+                <p><strong>Nice-to-haves:</strong> ${nices}</p>
+                <p><strong>Location:</strong> ${loc}</p>
+                <p><strong>Deal-breakers:</strong> ${db}</p>
+                <p><strong>Weights:</strong> ${weights}</p>
+                <p class="text-muted">You can edit answers by clicking Back. Click <strong>Confirm & Search</strong> to run the search and see which items match, partially match, or are missing.</p>
+            `;
+            container.innerHTML = html;
+            // show review screen
+            document.getElementById('dbWizardBody').style.display = 'none';
+            document.getElementById('dbSummaryBody').style.display = 'block';
+        }
+
+        function dreamEdit() {
+            document.getElementById('dbWizardBody').style.display = 'block';
+            document.getElementById('dbSummaryBody').style.display = 'none';
+        }
+
+        async function dreamConfirmAndSearch() {
+            const state = window.dreamBuilder;
+            const payload = {
+                budget: state.answers.budget || '',
+                musts: state.answers.musts || '',
+                nices: state.answers.nices || '',
+                location: state.answers.location || '',
+                dealbreakers: state.answers.dealbreakers || '',
+                weights: state.answers.weights || ''
+            };
+
+            // Build a textual query for the existing property_search API
+            const parts = [];
+            if (payload.musts) parts.push(payload.musts);
+            if (payload.nices) parts.push(payload.nices);
+            if (payload.location) parts.push(payload.location);
+            if (payload.dealbreakers) parts.push('exclude: ' + payload.dealbreakers);
+            if (payload.budget) parts.push('budget: ' + payload.budget);
+            const query = parts.join(' • ');
+
+            // Show searching indicator
+            document.getElementById('dbConfirmBtn').disabled = true;
+            document.getElementById('dbConfirmBtn').textContent = 'Searching...';
+
+            try {
+                const apiUrl = '/internship/pmg_crm_stage/public/api/property_search.php';
+                const res = await fetch(apiUrl, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: query, limit: 20 })
+                });
+                const text = await res.text();
+                let parsed = null;
+                try { parsed = JSON.parse(text); } catch (e) { parsed = null; }
+
+                // If parsed has properties, compute match summary
+                if (parsed && parsed.properties && parsed.properties.length) {
+                    const matches = analyzeMatches(parsed.properties, payload);
+                    renderDreamResults(parsed.properties, matches);
+                } else {
+                    // fallback: try chatbot 'search' action
+                    const dbResp = await fetch(API_BASE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'search', session_id: sessionId, context: Object.assign({}, conversationContext || {}, { locations: [payload.location], budget: payload.budget }) }) });
+                    const dbData = await dbResp.json();
+                    if (dbData.success && dbData.results && dbData.results.length) {
+                        const matches = analyzeMatches(dbData.results, payload);
+                        renderDreamResults(dbData.results, matches);
+                    } else {
+                        document.getElementById('dbResults').innerHTML = '<p class="text-muted">No properties found matching your criteria. Consider relaxing some constraints (e.g., increase budget or remove a must-have).</p>';
+                    }
+                }
+            } catch (e) {
+                console.error('Dream search failed', e);
+                document.getElementById('dbResults').innerHTML = '<p class="text-danger">Search error. Please try again later.</p>';
+            } finally {
+                document.getElementById('dbConfirmBtn').disabled = false;
+                document.getElementById('dbConfirmBtn').textContent = 'Confirm & Search';
+                // show results area
+                document.getElementById('dbSummaryBody').style.display = 'none';
+                document.getElementById('dbWizardBody').style.display = 'none';
+                document.getElementById('dbResultsBody').style.display = 'block';
+            }
+        }
+
+        function analyzeMatches(properties, payload) {
+            // Very small heuristic analyzer: checks text matching in property.feature_summary and price/distance
+            const musts = (payload.musts || '').toLowerCase().split(/[,;]+/).map(s=>s.trim()).filter(Boolean);
+            const nices = (payload.nices || '').toLowerCase().split(/[,;]+/).map(s=>s.trim()).filter(Boolean);
+            const dealbreakers = (payload.dealbreakers || '').toLowerCase().split(/[,;]+/).map(s=>s.trim()).filter(Boolean);
+            const budgetRange = (payload.budget || '').match(/(\d+)/g) || [];
+            const minBudget = budgetRange[0] ? parseInt(budgetRange[0],10) : null;
+            const maxBudget = budgetRange[1] ? parseInt(budgetRange[1],10) : (budgetRange[0] ? parseInt(budgetRange[0],10): null);
+
+            return properties.map(p => {
+                const text = ((p.feature_summary||'') + ' ' + (p.amenities||'') + ' ' + (p.overview||'') + ' ' + (p.title || '')).toLowerCase();
+                const price = p.price_numeric || p.price || null; // fallback field names
+                const matched = { matched: [], partial: [], missing: [], deal_breaker: false };
+                musts.forEach(m => { if (!m) return; if (text.indexOf(m) !== -1) matched.matched.push(m); else matched.missing.push(m); });
+                nices.forEach(n => { if (!n) return; if (text.indexOf(n) !== -1) matched.matched.push(n); else matched.partial.push(n); });
+                dealbreakers.forEach(d => { if (!d) return; if (text.indexOf(d) !== -1) matched.deal_breaker = true; });
+                if (maxBudget && price) {
+                    if (price <= maxBudget) matched.budget_ok = true; else matched.budget_ok = false;
+                } else matched.budget_ok = null;
+                return matched;
+            });
+        }
+
+        function renderDreamResults(properties, matches) {
+            const container = document.getElementById('dbResults');
+            container.innerHTML = '';
+            for (let i=0;i<properties.length;i++) {
+                const p = properties[i];
+                const m = matches[i];
+                const missing = m.missing && m.missing.length ? `<div class="text-danger">Missing: ${m.missing.join(', ')}</div>` : '';
+                const partial = m.partial && m.partial.length ? `<div class="text-warning">Partial: ${m.partial.join(', ')}</div>` : '';
+                const matched = m.matched && m.matched.length ? `<div class="text-success">Matches: ${m.matched.join(', ')}</div>` : '';
+                const bd = m.deal_breaker ? `<div class="border p-2 mb-2 bg-light text-danger">Contains a deal-breaker</div>` : '';
+                const priceLine = p.price_formatted ? `<div><strong>${p.price_formatted}</strong></div>` : '';
+                const html = `
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h5 class="card-title">${p.title || p.property_code || 'Property'}</h5>
+                            ${priceLine}
+                            ${matched}
+                            ${partial}
+                            ${missing}
+                            ${bd}
+                            <div class="mt-2"><button class="btn btn-sm btn-outline-primary" onclick="viewProperty(${p.id || p.property_id || 0})">View details</button></div>
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', html);
+            }
+        }
+    </script>
+
+    <!-- Dream Builder Modal -->
+
+    <div class="modal fade" id="dreamBuilderModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Dream Builder — Narrow down your dream house</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="dbMainBody">
+                    <div id="dbWizardBody">
+                        <div class="mb-2"><small id="dbStepLabel">Question</small></div>
+                        <div class="mb-3"><div id="dbQuestionText" class="fw-bold"></div><input id="dbQuestionInput" class="form-control mt-2"/></div>
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <button id="dbPrevBtn" class="btn btn-outline-secondary" onclick="dreamPrev()">Back</button>
+                                <button id="dbNextBtn" class="btn btn-primary ms-2" onclick="dreamNext()">Next</button>
+                            </div>
+                            <div><button class="btn btn-link" onclick="dreamEdit()">Edit answers</button></div>
+                        </div>
+                    </div>
+                    <div id="dbSummaryBody" style="display:none">
+                        <div id="dbSummary"></div>
+                        <div class="mt-3 d-flex justify-content-end">
+                            <button class="btn btn-outline-secondary me-2" onclick="dreamEdit()">Back</button>
+                            <button id="dbConfirmBtn" class="btn btn-success" onclick="dreamConfirmAndSearch()">Confirm & Search</button>
+                        </div>
+                    </div>
+                    <div id="dbResultsBody" style="display:none">
+                        <div id="dbResults"></div>
+                        <div class="mt-3 d-flex justify-content-end">
+                            <button class="btn btn-outline-primary me-2" data-bs-dismiss="modal">Close</button>
+                            <button class="btn btn-outline-secondary" onclick="openDreamBuilder()">Refine</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

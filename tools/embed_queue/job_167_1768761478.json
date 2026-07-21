@@ -1,0 +1,7 @@
+{
+    "iPicID": 167,
+    "iPropertyID": 295,
+    "text": "GENERAL:\n- [load_credentials] line 26: key=GITHUB_TOKEN present=True masked=ghp_8M...\n- [load_credentials] line 36: key=GEMINI_API_KEY present=True masked=AIzaSy...\n- {'code': 400, 'message': 'API key expired. Please renew the API key.', 'status': 'INVALID_ARGUMENT', 'details': [{'@type': 'type.googleapis.com\/google.rpc.ErrorInfo', 'reason': 'API_KEY_INVALID', 'domain': 'googleapis.com', 'metadata': {'service': 'generativelanguage.googleapis.com'}}, {'@type': 'type.googleapis.com\/google.rpc.LocalizedMessage', 'locale': 'en-US', 'message': 'API key expired. Please renew the API key.'}]}",
+    "timestamp": "2026-01-18 19:37:58",
+    "source": "mobile_analyze_fallback"
+}

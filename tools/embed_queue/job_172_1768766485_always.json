@@ -1,0 +1,7 @@
+{
+    "iPicID": 172,
+    "iPropertyID": 20,
+    "text": "GENERAL:\n- [load_credentials] line 26: key=GITHUB_TOKEN present=True\n- [load_credentials] line 36: key=GEMINI_API_KEY present=True\n- gemini_api_error",
+    "timestamp": "2026-01-18 21:01:25",
+    "source": "analyze_structured_always_queue"
+}

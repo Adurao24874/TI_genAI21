@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin - Migrations</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/admin_migrations.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+  <h1 class="mb-3">Admin: Migrations</h1>
+
+  <div class="mb-3">
+    <label class="form-label">Admin Token</label>
+    <input id="token" class="form-control" placeholder="X-ADMIN-TOKEN" />
+  </div>
+
+  <div class="mb-3">
+    <button id="refresh" class="btn btn-secondary">Refresh pending</button>
+    <button id="applyAll" class="btn btn-danger">Apply All (confirm)</button>
+  </div>
+
+  <div class="row">
+    <div class="col-md-6">
+      <h5>Pending Migrations</h5>
+      <ul id="pendingList" class="list-group"></ul>
+    </div>
+    <div class="col-md-6">
+      <h5>Preview</h5>
+      <pre id="preview" class="border p-2 bg-white" style="height:400px;overflow:auto;"></pre>
+      <div class="mt-2">
+        <input id="confirmInput" class="form-control" placeholder="Type filename to confirm" />
+        <button id="applySelected" class="btn btn-primary mt-2">Apply Selected (confirm)</button>
+      </div>
+    </div>
+  </div>
+
+  <hr/>
+  <h5>Jobs</h5>
+  <div id="jobs" class="mb-4"></div>
+</div>
+
+<script>
+async function apiGet(path){
+  const token = document.getElementById('token').value;
+  const res = await fetch(path, {headers: {'X-ADMIN-TOKEN': token}});
+  if(!res.ok){ alert('API error: ' + res.status + ' ' + await res.text()); throw new Error('api error'); }
+  return res.json();
+}
+
+async function apiPost(path, params={}){
+  const token = document.getElementById('token').value;
+  const url = new URL(path, location.origin);
+  Object.keys(params).forEach(k => url.searchParams.append(k, params[k]));
+  const res = await fetch(url, {method:'POST', headers: {'X-ADMIN-TOKEN': token}});
+  if(!res.ok){ alert('API error: '+res.status+' '+await res.text()); throw new Error('api error'); }
+  return res.json();
+}
+
+async function refresh(){
+  const d = await apiGet('/admin/migrations/pending');
+  const list = document.getElementById('pendingList'); list.innerHTML='';
+  d.pending.forEach(f => {
+    const li = document.createElement('li'); li.className='list-group-item d-flex justify-content-between align-items-center';
+    li.innerHTML = `<span>${f}</span><div><button data-file="${f}" class="btn btn-sm btn-outline-primary me-1 previewBtn">Preview</button><button data-file="${f}" class="btn btn-sm btn-outline-danger selectBtn">Select</button></div>`;
+    list.appendChild(li);
+  });
+}
+
+document.getElementById('refresh').addEventListener('click', refresh);
+
+let selectedFile = null;
+
+document.addEventListener('click', async (e)=>{
+  if(e.target && e.target.classList.contains('previewBtn')){
+    const f = e.target.dataset.file;
+    const res = await apiGet('/admin/migrations/file?filename=' + encodeURIComponent(f));
+    document.getElementById('preview').textContent = res.content;
+  }
+  if(e.target && e.target.classList.contains('selectBtn')){
+    selectedFile = e.target.dataset.file;
+    document.getElementById('confirmInput').value = '';
+    alert('Selected: ' + selectedFile + '\nType the filename into the confirmation box to enable the apply button.');
+  }
+});
+
+const applySelectedBtn = document.getElementById('applySelected');
+applySelectedBtn.addEventListener('click', async ()=>{
+  const confirmVal = document.getElementById('confirmInput').value.trim();
+  if(!selectedFile){ alert('No file selected'); return; }
+  if(confirmVal !== selectedFile){ alert('Confirmation does not match file name'); return; }
+  const res = await apiPost('/admin/migrations/apply', {filename: selectedFile});
+  alert('Apply queued: ' + JSON.stringify(res));
+  pollJobs();
+});
+
+const applyAllBtn = document.getElementById('applyAll');
+applyAllBtn.addEventListener('click', async ()=>{
+  const ok = confirm('This will apply ALL pending migrations. Type APPLY ALL to confirm. Are you sure?');
+  if(!ok) return;
+  const token = document.getElementById('token').value;
+  const confirmText = prompt('Type \"APPLY ALL\" to confirm');
+  if(confirmText !== 'APPLY ALL') return;
+  const res = await apiPost('/admin/migrations/apply', {apply_all: true});
+  alert('Apply all queued: ' + JSON.stringify(res));
+  pollJobs();
+});
+
+async function pollJobs(){
+  try{
+    const j = await apiGet('/admin/migrations/jobs');
+    const el = document.getElementById('jobs');
+    el.innerHTML = '';
+    j.jobs.forEach(job => {
+      const div = document.createElement('div');
+      div.className='card mb-2';
+      div.innerHTML = `<div class="card-body"><strong>${job.id}</strong> - ${job.status} - targets: ${job.targets ? job.targets.join(',') : ''}<br/><small>started: ${job.started_at || ''} finished: ${job.finished_at || ''}</small></div>`;
+      el.appendChild(div);
+    });
+  }catch(e){console.log(e)}
+}
+
+setInterval(pollJobs, 2000);
+refresh();
+</script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+/* minimal styles for admin migrations page */
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; }
+#preview { white-space: pre-wrap; font-family: monospace; font-size: 12px; }

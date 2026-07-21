@@ -1,0 +1,350 @@
+<?php
+require_once('./includes/common.php');
+
+$PAGE_TITLE = 'Lead Activity';
+if(isset($_GET["mode"])) $mode = $_GET["mode"];
+else if(isset($_POST["mode"])) $mode = $_POST["mode"];
+else $mode = "A";
+
+if(isset($_GET["id"])) $txtleaddatid = $_GET["id"];
+else if(isset($_POST["txtleaddatid"])) $txtleaddatid = $_POST["txtleaddatid"];
+else $mode = "A";
+JustID($txtleaddatid);
+
+$is_popup = (!empty($_GET['is_popup']))? $_GET['is_popup']: false; // triggers widget-mode
+
+$disp_url = "lead_dat_disp.php";
+$edit_url = "lead_dat_edit.php";
+
+$valid_modes = array("A", "I", "E", "U", "D");
+$mode = EnsureValidMode($mode, $valid_modes, "A");
+if($mode == 'A')
+{
+	$txtleadid = (!empty($_GET['lead_id']))? $_GET['lead_id']: '0';
+	JustID($txtleadid);
+
+	$txtleaddatid = '0';
+	$txtuserid = $sess_user_id;
+	$txttask = '';
+	$txtdesc = '';
+	$txtdttask = NOW;
+	$rddirection = 'O';
+	$rdcommflag = 'M';
+	$txtvenue = '';
+	$txtddeadline = TODAY2;
+	$txttdeadline = date('H:i');
+	$txtscore = GetXFromYID("select iScore from lead where iLeadID=$txtleadid");
+	$cmbleadstatusid = GetNextLeadStatus($txtleadid);
+	$cmbleadactivityid = 1;
+	$txtstatus = 'P';
+
+	JustID($txtscore);
+	if(!empty($cmbleadstatusid))
+		$txttask = GetXFromYID('select vName from lead_status where iLeadStatusID='.$cmbleadstatusid).': ';
+		
+	$form_mode = "I";
+}
+else if($mode == 'I')
+{
+	$txtleaddatid = NextID("iLeadDatID", "lead_dat");
+	$txtleadid = db_input($_POST["txtleadid"]);
+	$txtuserid = $sess_user_id;
+	$txttask = db_input($_POST["txttask"]);
+	$txtdesc = db_input($_POST["txtdesc"]);
+	$txtdttask = NOW;
+	$rddirection = db_input($_POST["rddirection"]);
+	$rdcommflag = $_POST["rdcommflag"];
+	$txtvenue = db_input($_POST["txtvenue"]);
+	$txtddeadline = ConvertFromDMYToYMD($_POST['txtddeadline']);
+	$txttdeadline = $_POST['txttdeadline'];
+	$txtscore = db_input($_POST['txtscore']);
+	$cmbleadstatusid = db_input($_POST['cmbleadstatusid']);
+	$cmbleadactivityid = db_input($_POST['cmbleadactivityid']);
+	
+	if($txttdeadline=='') $txttdeadline = '00:00';
+	$txtdtdeadline = $txtddeadline.' '.$txttdeadline.':00';
+	
+	$q = "insert into lead_dat values ($txtleaddatid, $txtleadid, $txtuserid, '$txttask', '$txtdesc', '$txtdttask', '$rddirection', '$rdcommflag', '$txtvenue', '$txtdtdeadline', '$cmbleadstatusid', '$cmbleadactivityid', $txtscore, 'A')";
+	$r = sql_query($q, 'LDAT_E.56');
+	
+	$_SESSION[PROJ_SESSION_ID]->success_info = "Lead Activity Details Successfully Inserted";
+}
+else if($mode == 'E')
+{
+	$q = "select * from lead_dat where iLeadDatID=$txtleaddatid";
+	$r = sql_query($q, 'LDAT_E.63');
+	if(!sql_num_rows($r))
+	{
+		header("location: $edit_url?is_popup=$is_popup");
+		exit;
+	}
+	$o = sql_fetch_object($r); 
+
+	$txtleadid = db_output($o->iLeadID);
+	$txtuserid = db_output($o->iUID);
+	$txttask = db_output($o->vTask);
+	$txtdesc = db_output($o->vDesc);
+	$txtdttask = $o->dtTask;
+	$rddirection = db_output($o->cDirection);
+	$rdcommflag = db_output($o->cCommFlag);
+	$txtvenue = db_output($o->vVenue);
+	$txtdtdeadline = ConvertFromYMDToDMY($o->dtDeadline, true);
+	$cmbleadstatusid = db_output($o->iLeadStatusID);
+	$cmbleadactivityid = db_output($o->iLeadActivityID);
+	$txtscore = db_input($o->iScore);
+	$txtstatus = $o->cStatus;
+
+	$txtddeadline = date('d-m-Y', strtotime($txtdtdeadline));
+	$txttdeadline = date('H:i', strtotime($txtdtdeadline));
+
+	$form_mode = "U";
+}
+else if($mode == 'U')
+{
+	$txtleadid = db_input($_POST["txtleadid"]);
+	$txtuserid = $sess_user_id;
+	$txttask = db_input($_POST["txttask"]);
+	$txtdesc = db_input($_POST["txtdesc"]);
+	$txtdttask = NOW;
+	$rddirection = db_input($_POST["rddirection"]);
+	$rdcommflag = $_POST["rdcommflag"];
+	$txtvenue = db_input($_POST["txtvenue"]);
+	$txtddeadline = ConvertFromDMYToYMD($_POST['txtddeadline']);
+	$txttdeadline = $_POST['txttdeadline'];
+	$cmbleadstatusid = db_input($_POST['cmbleadstatusid']);
+	$cmbleadactivityid = db_input($_POST['cmbleadactivityid']);
+	$txtscore = db_input($_POST['txtscore']);
+	
+	if($txttdeadline=='') $txttdeadline = '00:00';
+	$txtdtdeadline = $txtddeadline.' '.$txttdeadline.':00';
+	
+	$q = "update lead_dat set iLeadID=$txtleadid, iUID=$txtuserid, vTask='$txttask', vDesc='$txtdesc', cDirection='$rddirection', cCommFlag='$rdcommflag', vVenue='$txtvenue', dtDeadline='$txtdtdeadline', iLeadStatusID='$cmbleadstatusid', iLeadActivityID='$cmbleadactivityid', iScore='$txtscore' where iLeadDatID=$txtleaddatid";
+	$r = sql_query($q, 'LDAT_E.81');
+
+	$_SESSION[PROJ_SESSION_ID]->success_info = "Lead Activity Details Successfully Updated";
+}	
+elseif($mode == "D")
+{
+	$disp_flag = (isset($_GET["disp"]) && $_GET["disp"]=="Y")? true: false;
+	$loc_str = $disp_url;
+
+	$chk_arr = array();
+	$chk = array_sum($chk_arr);
+
+	if(!$chk)
+	{
+		$txtleadid = GetXFromYID("select iLeadID from lead_dat where iLeadDatID=$txtleaddatid");
+		
+		$q = "delete from lead_dat where iLeadDatID=$txtleaddatid";
+		$r = sql_query($q, 'LDAT_E.78');
+		$_SESSION[PROJ_SESSION_ID]->success_info = "Lead Activity Details Successfully Deleted";
+
+		UpdateLeadStatus($txtleadid);
+		
+		if($is_popup)
+		{
+			require_once("load.quickjs.php");
+?>
+<script type="text/javascript">
+F5Widget('<?php echo $disp_url; ?>', {is_lead_dat_widget:'1', lead_dat_widget_lead_id:'<?php echo $txtleadid; ?>'}, 'div_lead_dat_disp');
+</script>
+<?php
+			exit;
+		}
+		
+		$loc_str = $edit_url . "?mode=E&id=$txtleaddatid";	
+	}
+	else
+		$_SESSION[PROJ_SESSION_ID]->alert_info = "Lead Activity Details Could Not Be Deleted Because of Existing ".(CHK_ARR2Str($chk_arr))." Dependencies";
+
+	$loc_str = $disp_url; //($disp_flag=="Y")? $disp_url: $edit_url . "?mode=E&id=$txtleaddatid";	
+	header("location:" . $loc_str);
+	exit;
+}
+
+if($mode == "I" || $mode == "U")
+{
+	$add = (isset($_POST["add_mode"]))? $_POST["add_mode"]: 0;
+
+	UpdateLeadStatus($txtleadid);
+	
+	if($add=="Y") $loc_str = $edit_url;
+	else if($mode=="I") $loc_str = $disp_url;
+	$loc_str = $edit_url."?mode=E&id=$txtleaddatid";
+
+	if($is_popup)
+	{
+			require_once("load.quickjs.php");
+?>
+<script type="text/javascript">
+F5Widget('<?php echo $disp_url; ?>', {is_lead_dat_widget:'1', lead_dat_widget_lead_id:'<?php echo $txtleadid; ?>'}, 'div_lead_dat_disp');
+</script>
+<?php
+		exit;
+	}
+
+	header("location:" . $loc_str);
+	exit;
+}
+
+$PAGE_TITLE = 'Lead #'.$txtleadid.': Interaction';
+?>
+<link type="text/css" href="assets/js/raty/jquery.raty.css" />
+<?php include_once("load.header.php"); ?>
+      <h3><i class="fa fa-angle-right"></i><?php echo $PAGE_TITLE; ?></h3>
+      <div id="LBL_INFO"><?php echo $sess_info_str; ?></div>
+      <div class="row">
+        <div class="col-lg-12">
+          <!-- h4><i class="fa fa-angle-right"></i> Advanced Form Validations</h4 -->
+          <div class="form-panel">
+            <div class="form">
+              <form name="frm_lead_dat" id="frm_lead_dat" class="cmxform form-horizontal style-form" enctype="multipart/form-data" action="<?php echo $edit_url; ?><?php if($is_popup) echo '?is_popup=1'; ?>" method="post" onSubmit="return Validate(this);">
+                <input type="hidden" name="add_mode" value="N" />
+                <input type="hidden" name="mode" value="<?php echo $form_mode; ?>" />
+                <input type="hidden" name="txtleaddatid" id="txtleaddatid" value="<?php echo $txtleaddatid; ?>" />
+                <input type="hidden" name="txtleadid" id="txtleadid" value="<?php echo $txtleadid; ?>">
+                <input type="hidden" name="txtstatus" id="txtstatus" value="<?php echo $txtstatus; ?>">
+				<div class="form-group">
+                  <label for="txttask" class="col-lg-1 control-label lbl_txt">Activity :<span class="err">*</span></label>
+                  <div class="col-lg-3"><?php echo FillData($cmbleadactivityid, 'cmbleadactivityid', 'COMBO2', 'Y', 'iLeadActivityID, vName', 'lead_activity', 'N', 'iRank, vName'); ?></div>
+                  <label class="col-lg-2" align="right">
+                  Rating:
+                  <input type="hidden" name="txtscore" class="form-control" id="txtscore" value="<?php echo $txtscore; ?>" />
+                  <div id="div_score" class="pull-right" data-score="<?php echo $txtscore; ?>"></div>
+                  </label>
+                </div>
+                <div class="form-group">
+                  <label for="txttask" class="col-lg-1 control-label lbl_txt">Activity :<span class="err">*</span></label>
+                  <div class="col-lg-8">
+                    <input type="text" name="txttask" class="form-control" id="txttask" value="<?php echo $txttask; ?>" required />
+                  </div>
+                  <label class="col-lg-2" align="right">
+                  Rating:
+                  <input type="hidden" name="txtscore" class="form-control" id="txtscore" value="<?php echo $txtscore; ?>" />
+                  <div id="div_score" class="pull-right" data-score="<?php echo $txtscore; ?>"></div>
+                  </label>
+                </div>
+                <div class="form-group">
+                  <label for="cmbleadstatusid" class="col-lg-1 control-label lbl_txt">Stage :</label>
+                  <div class="col-lg-3"><?php echo FillData($cmbleadstatusid, 'cmbleadstatusid', 'COMBO2', 'Y', 'iLeadStatusID, vName', 'lead_status', 'N', 'iRank, iLeadStatusID'); ?></div>
+                  <label for="rddirection_o" class="col-lg-2 control-label lbl_txt">Communication :</label>
+                  <div class="col-lg-2">
+                    <input type="radio" name="rddirection" id="rddirection_o" value="O" <?php if($rddirection=="O") echo "checked"; ?> />
+                    <label for="rddirection_o"><img src="images/sales_customer.png" title="Contact Client" /></label>
+                    <input type="radio" name="rddirection" id="rddirection_i" value="I" <?php if($rddirection=="I") echo "checked"; ?> />
+                    <label for="rddirection_i"><img src="images/customer_sales.png" title="Feedback from Client" /></label>
+                  </div>
+                  <label class="col-lg-4"><strong>Entered By: </strong><?php echo GetUserName($txtuserid).' @ '.FormatDate($txtdttask, 'C'); ?></label>
+                </div>
+                <div class="form-group">
+                  <label for="txtdtdeadline" class="col-lg-1 control-label lbl_txt">Date &amp; Time :<span class="err">*</span></label>
+                  <div class="col-lg-2">
+                    <div class="input-group">
+                      <input id="txtddeadline" class="datepicker form-control"  value="<?php echo $txtddeadline; ?>" name="txtddeadline" type="text" placeholder="dd-mm-yyyy" data-date-viewmode="years" data-date-format="dd-mm-yyyy" data-date="01-01-2014"  />
+                      <div class="input-group-btn">
+                        <button type="button" class="btn btn-theme04 datepickerclr" opt_for="txtddeadline"><i class="fa fa-remove"></i></button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-lg-1">
+                    <div class="input-group">
+                      <input type="text" name="txttdeadline" id="txttdeadline" class="form-control mask" data-inputmask="'mask':'99:99'" value="<?php echo $txttdeadline; ?>" placeholder="hh:mm" required />
+                    </div>
+                  </div>
+                  <label for="rddirection_o" class="col-lg-1 control-label lbl_txt">By :</label>
+                  <div class="col-lg-2"><?php echo FillCombo($rdcommflag, 'rdcommflag', 'COMBO', 'Y', $LEAD_COMM_ARR); ?> </div>
+                </div>
+                <div class="form-group">
+                  <label for="txtdesc" class="col-lg-1 control-label lbl_txt">Notes :<span class="err">*</span></label>
+                  <div class="col-lg-10">
+                    <textarea name="txtdesc" id="txtdesc" class="form-control" required><?php echo $txtdesc; ?></textarea>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <div class="col-lg-2">
+                    <!-- button class="btn btn-theme01" type="button" onClick="GoToPage('<?php echo $disp_url; ?>?srch_mode=MEMORY');">Back</button -->
+					<button class="btn btn-theme01" type="button" onClick="GoToPage('lead_edit.php?mode=E&id=<?php echo $txtleadid; ?>');">Back</button>
+                  </div>
+                  <div class="col-lg-10">
+                    <button class="btn btn-theme" type="submit">Save</button>
+                    <?php
+if($mode=='E')
+{
+?>
+                    <button class="btn btn-theme04" onClick="ConfirmDelete('Lead Activity', '<?php echo $edit_url.'?mode=D&id='.$txtleaddatid; ?>');" type="button">Delete</button>
+                    <?php
+}
+?>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+          <!-- /form-panel -->
+        </div>
+		<div class="col-lg-3">
+<?php
+if($mode=='E')
+{
+	require_once("lead_meeting_users.php");
+}
+?>
+		</div>
+      </div>
+      <!-- / row -->
+      <?php include_once("load.footer.php"); ?>
+<script type="text/javascript" src="assets/js/raty/jquery.raty.js"></script>
+<script type="text/javascript">
+$(document).ready(function(){
+	// $.fn.raty.defaults.path = '../lib/images';
+	$.fn.raty.defaults.path = 'assets/js/raty/images';
+	$('#div_score').raty({targetScore : '#txtscore', score: <?php echo $txtscore; ?>});
+	// $('.div_score').raty({cancel : true, target : '#txtscore'});
+	// $('#cmbleadstatusid').click(function () { $(this).attr('style', ''); });
+});
+
+function AddLeadMeetingUser()
+{
+	var ld_id = $('#txtleaddatid').val();
+	var ref_id = $('#txtlmurefid').val();
+	var ref_nm = $('#txtlmurefname').val();
+	
+	$.get(ajax_url, {response:"ADD_LEAD_MEETING_USERS", ld_id:ld_id, ref_id:ref_id, ref_nm:ref_nm}, function(result) {  
+		document.getElementById('tbody_lead_meeting_users').innerHTML = result;
+		$('#txtlmurefname').val('').focus();
+		// F5(true);
+	}).error(function(err) {
+		alert('error '+err.responseText);
+	});
+}
+
+function DeleteLeadMeetingUser(lmu_id)
+{
+	var ld_id = $('#txtleaddatid').val();
+	
+	$.get(ajax_url, {response:"DELETE_LEAD_MEETING_USERS", id:lmu_id, ld_id:ld_id}, function(result) {  
+		document.getElementById('tbody_lead_meeting_users').innerHTML = result;
+		// F5(true);
+	}).error(function(err) {
+		alert('error '+err.responseText);
+	});
+}
+
+function MarkAsComplete(id,lid,stat)
+{
+ 	var myRandom=parseInt(Math.random()*99999999);  // cache buster
+	$.get(ajax_url, {response:"MARK_LEAD_DAT_COMPLETE", ld_id:$('#txtleaddatid').val(), rand:myRandom }, function(result) {  
+		F5(true);
+	}).error(function() {
+		alert('error');
+	});
+}
+</script>
+<?php
+function GetNextLeadStatus($id)
+{
+	$ls_id = GetXFromYID("select iLeadStatusID from lead where iLeadID=".$id);
+	$ls_id_next = GetXFromYID("select iLeadStatusID from lead_status where iRank>(select iRank from lead_status where iLeadStatusID=$ls_id) and cStatus='A' order by iRank limit 1");
+	return (!empty($ls_id_next))? $ls_id_next: $ls_id;
+}
+?>

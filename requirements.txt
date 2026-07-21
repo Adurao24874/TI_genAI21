@@ -1,0 +1,23 @@
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+numpy==1.26.4
+sentence-transformers==3.0.1
+PyMySQL==1.1.0
+# OpenAI SDK for embeddings and vision (used by public/api/analyze_image.py)
+openai>=1.0.0,<2.0.0
+# Annoy is optional and requires C++ build tools on Windows.
+# If you plan to enable ANN (USE_ANN=1), install annoy manually in the same venv:
+#   pip install annoy==1.17.3
+
+# Optional local LLM runtime (use when running agentic RAG locally)
+# For llama.cpp Python bindings (CPU-friendly GGML models):
+#   pip install llama-cpp-python
+# Use a GPU-capable runtime if you have a GPU and prefer Transformers / PyTorch models.
+
+# Google GenAI SDK (recommended for Gemini image + multimodal calls)
+google-genai>=0.7.0
+
+# Optional: LangChain text splitting for better embeddings of longer text.
+# Enabled via env var `USE_LANGCHAIN_SPLITTER=1`.
+# Install manually if desired:
+#   pip install langchain-text-splitters

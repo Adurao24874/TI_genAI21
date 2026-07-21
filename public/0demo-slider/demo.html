@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html class="no-js" lang="en">
+<head>
+<meta content="charset=utf-8">
+<title>FlexSlider 2</title>
+<meta name="viewport" content="width=device-width; initial-scale=1.0; maximum-scale=1.0; user-scalable=0;">
+<link rel="stylesheet" href="css/flexslider.css" type="text/css" media="screen" />
+<script src="js/modernizr.js"></script>
+</head>
+<body class="loading">
+<div id="container" class="cf" style="width:60%; margin:0 auto; padding:20px;">
+  <section class="slider">
+    <div id="slider" class="flexslider">
+      <ul class="slides">
+        <li> <img src="images/kitchen_adventurer_cheesecake_brownie.jpg" /> 
+        <div class="flex-caption"><span>Adventurer Cheesecake Brownie</span></div></li>
+        <li> <img src="images/kitchen_adventurer_lemon.jpg" />
+        <div class="flex-caption"><span> Cheesecake Brownie</span></div> </li>
+        <li> <img src="images/kitchen_adventurer_donut.jpg" />
+        <div class="flex-caption"><span>Adventurer Cheesecake Brownie</span></div> </li>
+        <li> <img src="images/kitchen_adventurer_caramel.jpg" /> 
+        <div class="flex-caption"><span>Adventurer Cheesecake Brownie</span></div></li>
+        <li> <img src="images/kitchen_adventurer_cheesecake_brownie.jpg" />
+        <div class="flex-caption"><span>Adventurer Cheesecake Brownie</span></div> </li>
+        <li> <img src="images/kitchen_adventurer_lemon.jpg" />
+        <div class="flex-caption"><span>Adventurer Cheesecake Brownie</span></div> </li>
+        <li> <img src="images/kitchen_adventurer_donut.jpg" />
+        <div class="flex-caption"><span>Adventurer Cheesecake Brownie</span></div> </li>
+        <li> <img src="images/kitchen_adventurer_caramel.jpg" /> </li>
+        <li> <img src="images/kitchen_adventurer_cheesecake_brownie.jpg" /> </li>
+        <li> <img src="images/kitchen_adventurer_lemon.jpg" /> </li>
+        <li> <img src="images/kitchen_adventurer_donut.jpg" /> </li>
+        <li> <img src="images/kitchen_adventurer_caramel.jpg" /> </li>
+        <li> <img src="images/kitchen_adventurer_cheesecake_brownie.jpg" /> </li>
+        <li> <img src="images/kitchen_adventurer_lemon.jpg" /> </li>
+      </ul>
+    </div>
+    <div id="carousel" class="flexslider">
+      <ul class="slides">
+        <li> <img src="images/kitchen_adventurer_cheesecake_brownie.jpg" /> </li>
+        <li> <img src="images/kitchen_adventurer_lemon.jpg" /> </li>
+        <li> <img src="images/kitchen_adventurer_donut.jpg" /> </li>
+        <li> <img src="images/kitchen_adventurer_caramel.jpg" /> </li>
+        <li> <img src="images/kitchen_adventurer_cheesecake_brownie.jpg" /> </li>
+        <li> <img src="images/kitchen_adventurer_lemon.jpg" /> </li>
+        <li> <img src="images/kitchen_adventurer_donut.jpg" /> </li>
+        <li> <img src="images/kitchen_adventurer_caramel.jpg" /> </li>
+        <li> <img src="images/kitchen_adventurer_cheesecake_brownie.jpg" /> </li>
+        <li> <img src="images/kitchen_adventurer_lemon.jpg" /> </li>
+        <li> <img src="images/kitchen_adventurer_donut.jpg" /> </li>
+        <li> <img src="images/kitchen_adventurer_caramel.jpg" /> </li>
+        <li> <img src="images/kitchen_adventurer_cheesecake_brownie.jpg" /> </li>
+        <li> <img src="images/kitchen_adventurer_lemon.jpg" /> </li>
+      </ul>
+    </div>
+  </section>
+</div>
+<script src="http://ajax.googleapis.com/ajax/libs/jquery/1/jquery.min.js"></script>
+<script defer src="js/jquery.flexslider.js"></script>
+<script type="text/javascript">
+    $(function(){
+      SyntaxHighlighter.all();
+    });
+    $(window).load(function(){
+      $('#carousel').flexslider({
+        animation: "slide",
+        controlNav: false,
+        animationLoop: false,
+        slideshow: false,
+        itemWidth: 120,
+        itemMargin: 5,
+        asNavFor: '#slider'
+      });
+      
+      $('#slider').flexslider({
+        animation: "slide",
+        controlNav: false,
+        animationLoop: false,
+        slideshow: false,
+        sync: "#carousel",
+        start: function(slider){
+          $('body').removeClass('loading');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

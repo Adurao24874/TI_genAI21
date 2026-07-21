@@ -1,0 +1,22 @@
+[
+    {
+        "role": "user",
+        "content": "Tell me about beaches near OLGS_Noi Varo",
+        "timestamp": "2026-01-14T11:56:09+01:00"
+    },
+    {
+        "role": "assistant",
+        "content": "Thank you for your interest! I'm having a brief technical issue. Based on what you've shared, Would you like me to search for matching properties?\n\nNearest beach: Our Lady of Guadalupe Seminary \u2014 0.00 km (~1 min drive)",
+        "timestamp": "2026-01-14T11:56:11+01:00"
+    },
+    {
+        "role": "user",
+        "content": "Tell me about beaches near OLGS_Noi Varo",
+        "timestamp": "2026-01-14T11:56:11+01:00"
+    },
+    {
+        "role": "assistant",
+        "content": "Thank you for your interest! I'm having a brief technical issue. Based on what you've shared, Would you like me to search for matching properties?\n\nNearest beach: Our Lady of Guadalupe Seminary \u2014 0.00 km (~1 min drive)",
+        "timestamp": "2026-01-14T11:56:11+01:00"
+    }
+]

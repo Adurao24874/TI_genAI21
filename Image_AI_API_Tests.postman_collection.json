@@ -1,0 +1,248 @@
+{
+    "info": {
+        "name": "Image AI API Tests",
+        "description": "Complete test suite for Image AI API with property image analysis",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "variable": [
+        {
+            "key": "base_url",
+            "value": "http://localhost/xampp/htdocs/internship/pmg_crm_stage/public/api",
+            "type": "string"
+        },
+        {
+            "key": "api_key",
+            "value": "your_image_api_key_here",
+            "type": "string"
+        },
+        {
+            "key": "test_property_id",
+            "value": "1",
+            "type": "string"
+        }
+    ],
+    "item": [
+        {
+            "name": "1. Simple Image Analysis (Base64)",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "X-API-Key",
+                        "value": "{{api_key}}"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"action\": \"analyze_simple\",\n    \"image\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==\",\n    \"property_id\": \"{{test_property_id}}\"\n}"
+                },
+                "url": {
+                    "raw": "{{base_url}}/image_ai.php",
+                    "host": ["{{base_url}}"],
+                    "path": ["image_ai.php"]
+                },
+                "description": "Test simple image analysis with base64 encoded image"
+            }
+        },
+        {
+            "name": "2. Structured Image Analysis",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "X-API-Key",
+                        "value": "{{api_key}}"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"action\": \"analyze_structured\",\n    \"image\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==\",\n    \"property_id\": \"{{test_property_id}}\"\n}"
+                },
+                "url": {
+                    "raw": "{{base_url}}/image_ai.php",
+                    "host": ["{{base_url}}"],
+                    "path": ["image_ai.php"]
+                },
+                "description": "Test structured image analysis with detailed JSON response"
+            }
+        },
+        {
+            "name": "3. Image Upload (Form Data)",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "X-API-Key",
+                        "value": "{{api_key}}"
+                    }
+                ],
+                "body": {
+                    "mode": "formdata",
+                    "formdata": [
+                        {
+                            "key": "action",
+                            "value": "analyze_simple",
+                            "type": "text"
+                        },
+                        {
+                            "key": "property_id",
+                            "value": "{{test_property_id}}",
+                            "type": "text"
+                        },
+                        {
+                            "key": "image_file",
+                            "type": "file",
+                            "src": []
+                        }
+                    ]
+                },
+                "url": {
+                    "raw": "{{base_url}}/image_ai.php",
+                    "host": ["{{base_url}}"],
+                    "path": ["image_ai.php"]
+                },
+                "description": "Test image upload using form data (select image file in body)"
+            }
+        },
+        {
+            "name": "4. List Properties",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "X-API-Key",
+                        "value": "{{api_key}}"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/image_ai.php?action=list_properties",
+                    "host": ["{{base_url}}"],
+                    "path": ["image_ai.php"],
+                    "query": [
+                        {
+                            "key": "action",
+                            "value": "list_properties"
+                        }
+                    ]
+                },
+                "description": "Get list of all properties in the database"
+            }
+        },
+        {
+            "name": "5. Property Details",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "X-API-Key",
+                        "value": "{{api_key}}"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/image_ai.php?action=property_detail&property_id={{test_property_id}}",
+                    "host": ["{{base_url}}"],
+                    "path": ["image_ai.php"],
+                    "query": [
+                        {
+                            "key": "action",
+                            "value": "property_detail"
+                        },
+                        {
+                            "key": "property_id",
+                            "value": "{{test_property_id}}"
+                        }
+                    ]
+                },
+                "description": "Get specific property details"
+            }
+        },
+        {
+            "name": "6. Property Analysis Data",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "X-API-Key",
+                        "value": "{{api_key}}"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/image_ai.php?action=property_analysis&property_id={{test_property_id}}",
+                    "host": ["{{base_url}}"],
+                    "path": ["image_ai.php"],
+                    "query": [
+                        {
+                            "key": "action",
+                            "value": "property_analysis"
+                        },
+                        {
+                            "key": "property_id",
+                            "value": "{{test_property_id}}"
+                        }
+                    ]
+                },
+                "description": "Get property analysis data and images"
+            }
+        },
+        {
+            "name": "7. Mobile Analysis",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "X-API-Key",
+                        "value": "{{api_key}}"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"action\": \"mobile_analyze\",\n    \"image\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==\",\n    \"property_id\": \"{{test_property_id}}\",\n    \"analysis_type\": \"simple\"\n}"
+                },
+                "url": {
+                    "raw": "{{base_url}}/image_ai.php",
+                    "host": ["{{base_url}}"],
+                    "path": ["image_ai.php"]
+                },
+                "description": "Test mobile-friendly image analysis"
+            }
+        },
+        {
+            "name": "8. Rebuild Feature Summary",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "X-API-Key",
+                        "value": "{{api_key}}"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"action\": \"rebuild_feature_summary\",\n    \"property_id\": \"{{test_property_id}}\"\n}"
+                },
+                "url": {
+                    "raw": "{{base_url}}/image_ai.php",
+                    "host": ["{{base_url}}"],
+                    "path": ["image_ai.php"]
+                },
+                "description": "Rebuild property feature summary from existing analysis data"
+            }
+        }
+    ]
+}

@@ -1,0 +1,7 @@
+{
+    "iPicID": 182,
+    "iPropertyID": 295,
+    "text": "GENERAL:\n- {'error': {'code': 400, 'message': 'Invalid JSON payload received. Unknown name \"image\" at \\'contents[0].parts[1]\\': Cannot find field.', 'status': 'INVALID_ARGUMENT', 'details': [{'@type': 'type.googleapis.com\/google.rpc.BadRequest', 'fieldViolations': [{'field': 'contents[0].parts[1]', 'description': 'Invalid JSON payload received. Unknown name \"image\" at \\'contents[0].parts[1]\\': Cannot find field.'}]}]}}",
+    "timestamp": "2026-01-19 03:45:32",
+    "source": "analyze_structured_queued"
+}

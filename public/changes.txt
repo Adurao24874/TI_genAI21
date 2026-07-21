@@ -1,0 +1,29 @@
+changes
+-> enquiry excel, remaining fields
+-> activity pop up, property(multiselect)
+-> enquiry export to pdf
+-> adding staff to static enquiry list
+-> google calandar for tasks
+-> delete all past deals
+
+
+done
+-> dashboard
+-> viewing perticular user's details
+-> dropdown in pop up for task
+
+
+
+#deleting all enquiries before 2020
+-DELETE FROM `leads` WHERE `dtLead` < '2020-01-01 00:00:00';
+
+
+
+issues faced,
+-autofilling of phone and mobile for client
+-making property non editable in edit mode becoz updation will cause issue
+
+
+___________________________________________11/07/2025___________________________________
+db changes
+-ALTER TABLE `list` ADD `iRank` INT NULL DEFAULT NULL AFTER `cFeat`;

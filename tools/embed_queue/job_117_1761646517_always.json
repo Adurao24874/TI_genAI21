@@ -1,0 +1,7 @@
+{
+    "iPicID": 117,
+    "iPropertyID": 35,
+    "text": "GENERAL:\n- {'error': {'code': 'unauthorized', 'message': 'Bad credentials', 'details': 'Bad credentials'}}",
+    "timestamp": "2025-10-28 11:15:17",
+    "source": "mobile_analyze_always_ensure"
+}

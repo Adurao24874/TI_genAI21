@@ -1,0 +1,12 @@
+[
+    {
+        "role": "user",
+        "content": "Food places to eat fish thali",
+        "timestamp": "2026-01-19T06:51:04+01:00"
+    },
+    {
+        "role": "assistant",
+        "content": "Oh, fish thali in Goa is absolutely divine! For an authentic and delicious experience, try Ritz Classic in Panjim or Anandashram, also in Panjim. You won't be disappointed!",
+        "timestamp": "2026-01-19T06:51:07+01:00"
+    }
+]

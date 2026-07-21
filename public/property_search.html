@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Natural Language Property Search</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .search-section {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+
+        .search-form {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .search-input-container {
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 15px 20px;
+            font-size: 1.1rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .search-options {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .option-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .option-group label {
+            font-size: 0.9rem;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .option-group input,
+        .option-group select {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        .search-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            font-weight: 600;
+        }
+
+        .search-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .search-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .examples {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .examples h4 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .example-queries {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .example-query {
+            background: #667eea;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .example-query:hover {
+            background: #5a6fd8;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results-section {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .results-count {
+            font-size: 1.1rem;
+            color: #333;
+        }
+
+        .search-info {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .property-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 25px;
+        }
+
+        .property-card {
+            border: 1px solid #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            background: white;
+        }
+
+        .property-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.1);
+        }
+
+        .property-image {
+            width: 100%;
+            height: 200px;
+            background: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .property-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .score-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(102, 126, 234, 0.9);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .property-content {
+            padding: 20px;
+        }
+
+        .property-code {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .property-location {
+            color: #666;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+        }
+
+        .match-details {
+            margin-bottom: 15px;
+        }
+
+        .match-details h5 {
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .match-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .match-tag {
+            background: #e8f2ff;
+            color: #667eea;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+        }
+
+        .property-images {
+            margin-top: 15px;
+        }
+
+        .property-images h5 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+        }
+
+        .image-thumbnails {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .image-thumbnail {
+            width: 60px;
+            height: 60px;
+            border-radius: 8px;
+            background: #f0f0f0;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .image-thumbnail:hover {
+            transform: scale(1.1);
+        }
+
+        .image-thumbnail img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+
+        .no-results h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .error-message {
+            background: #fee;
+            border: 1px solid #fcc;
+            color: #c33;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .search-options {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .property-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .results-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.5);
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 2% auto;
+            padding: 0;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px 12px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.5rem;
+        }
+
+        .modal-close {
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: background-color 0.2s ease;
+        }
+
+        .modal-close:hover {
+            background-color: rgba(255,255,255,0.2);
+        }
+
+        .modal-body {
+            padding: 25px;
+        }
+
+        .property-detail-section {
+            margin-bottom: 25px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .property-detail-section h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .property-detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .detail-label {
+            font-weight: 600;
+            color: #555;
+            font-size: 0.9rem;
+        }
+
+        .detail-value {
+            color: #333;
+            font-size: 1rem;
+        }
+
+        .price-highlight {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            margin: 15px 0;
+        }
+
+        .price-highlight .main-price {
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+
+        .price-highlight .listed-price {
+            font-size: 1rem;
+            opacity: 0.8;
+        }
+
+        .image-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .gallery-image {
+            aspect-ratio: 4/3;
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .gallery-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.2s ease;
+        }
+
+        .gallery-image:hover img {
+            transform: scale(1.05);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @media (max-width: 768px) {
+            .modal-content {
+                width: 95%;
+                margin: 5% auto;
+                max-height: 90vh;
+            }
+
+            .property-detail-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .image-gallery {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏠 Smart Property Search</h1>
+            <p>Find your perfect property using natural language</p>
+        </div>
+
+        <div class="search-section">
+            <form class="search-form" id="searchForm">
+                <div class="search-input-container">
+                    <input 
+                        type="text" 
+                        class="search-input" 
+                        id="searchQuery"
+                        placeholder="Describe your ideal property... (e.g., 'I want a modern kitchen with granite countertops near the beach')"
+                        required
+                    >
+                </div>
+
+                <div class="search-options">
+                    <div class="option-group">
+                        <label for="searchMode">Search Mode</label>
+                        <select id="searchMode">
+                            <option value="simple" selected>Text-based Search</option>
+                            <option value="ai">AI Embedding Search</option>
+                        </select>
+                    </div>
+
+                    <div class="option-group">
+                        <label for="maxResults">Max Results</label>
+                        <select id="maxResults">
+                            <option value="5">5 properties</option>
+                            <option value="10" selected>10 properties</option>
+                            <option value="20">20 properties</option>
+                            <option value="50">50 properties</option>
+                        </select>
+                    </div>
+
+                    <div class="option-group">
+                        <label for="minScore">Minimum Match Score</label>
+                        <select id="minScore">
+                            <option value="0.1">Very Loose (10%)</option>
+                            <option value="0.3" selected>Loose (30%)</option>
+                            <option value="0.5">Medium (50%)</option>
+                            <option value="0.7">Strict (70%)</option>
+                            <option value="0.9">Very Strict (90%)</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="search-btn" id="searchBtn">
+                        🔍 Search Properties
+                    </button>
+                </div>
+            </form>
+
+            <div class="examples">
+                <h4>💡 Try these example searches:</h4>
+                <div class="example-queries">
+                    <span class="example-query" onclick="setQuery('modern kitchen with granite countertops')">Modern kitchen with granite</span>
+                    <span class="example-query" onclick="setQuery('spacious living room with fireplace')">Spacious living room with fireplace</span>
+                    <span class="example-query" onclick="setQuery('luxury bathroom with marble tiles')">Luxury bathroom with marble</span>
+                    <span class="example-query" onclick="setQuery('cozy bedroom with hardwood floors')">Cozy bedroom with hardwood</span>
+                    <span class="example-query" onclick="setQuery('traditional farmhouse style home')">Traditional farmhouse style</span>
+                    <span class="example-query" onclick="setQuery('property with ocean view and pool')">Ocean view with pool</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="resultsContainer"></div>
+    </div>
+
+    <script>
+        const searchForm = document.getElementById('searchForm');
+        const searchQuery = document.getElementById('searchQuery');
+        const searchBtn = document.getElementById('searchBtn');
+        const searchMode = document.getElementById('searchMode');
+        const maxResults = document.getElementById('maxResults');
+        const minScore = document.getElementById('minScore');
+        const resultsContainer = document.getElementById('resultsContainer');
+
+        // Set example query
+        function setQuery(query) {
+            searchQuery.value = query;
+            searchQuery.focus();
+        }
+
+        // Search form submission
+        searchForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await performSearch();
+        });
+
+        // Perform search
+        async function performSearch() {
+            const query = searchQuery.value.trim();
+            if (!query) {
+                alert('Please enter a search query');
+                return;
+            }
+
+            // Show loading state
+            searchBtn.disabled = true;
+            searchBtn.textContent = '🔍 Searching...';
+            showLoading();
+
+            try {
+                const requestData = {
+                    query: query,
+                    limit: parseInt(maxResults.value),
+                    min_score: parseFloat(minScore.value)
+                };
+
+                // Choose API endpoint based on search mode
+                const apiEndpoint = searchMode.value === 'simple' ? 
+                    'api/property_search_direct.php' : 
+                    'api/property_search_direct.php';
+
+                const response = await fetch(apiEndpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestData)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                if (data.status === 'error') {
+                    throw new Error(data.message || 'Search failed');
+                }
+
+                displayResults(data);
+
+            } catch (error) {
+                console.error('Search error:', error);
+                showError(error.message);
+            } finally {
+                // Reset button
+                searchBtn.disabled = false;
+                searchBtn.textContent = '🔍 Search Properties';
+            }
+        }
+
+        // Show loading state
+        function showLoading() {
+            resultsContainer.innerHTML = `
+                <div class="results-section">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <p>Analyzing your query and searching properties...</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Show error message
+        function showError(message) {
+            resultsContainer.innerHTML = `
+                <div class="results-section">
+                    <div class="error-message">
+                        <strong>Search Error:</strong> ${message}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Display search results
+        function displayResults(data) {
+            if (!data.properties || data.properties.length === 0) {
+                resultsContainer.innerHTML = `
+                    <div class="results-section">
+                        <div class="no-results">
+                            <h3>No Properties Found</h3>
+                            <p>Try adjusting your search query or lowering the minimum match score.</p>
+                            <p><strong>Query:</strong> "${data.query}"</p>
+                            <p><strong>Min Score:</strong> ${Math.round(data.min_score * 100)}%</p>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const resultHtml = `
+                <div class="results-section">
+                    <div class="results-header">
+                        <div class="results-count">
+                            Found ${data.results_count} matching properties
+                        </div>
+                        <div class="search-info">
+                            Query: "${data.query}" | Min Score: ${Math.round(data.min_score * 100)}% | Mode: ${data.search_type || searchMode.value}
+                        </div>
+                    </div>
+                    <div class="property-grid">
+                        ${data.properties.map(property => createPropertyCard(property)).join('')}
+                    </div>
+                </div>
+            `;
+
+            resultsContainer.innerHTML = resultHtml;
+        }
+
+        // Create property card HTML
+        function createPropertyCard(property) {
+            const score = Math.round((property.match_score || 0.5) * 100);
+            const bestImage = property.images.length > 0 ? property.images[0] : null;
+            
+            return `
+                <div class="property-card" onclick="showPropertyDetails(${property.property_id})" style="cursor: pointer;">
+                    <div class="property-image">
+                        ${bestImage ? 
+                            `<img src="uploads/inspection_images/${bestImage}" alt="Property image" onerror="this.style.display='none'">` :
+                            '<span>📷 No Image Available</span>'
+                        }
+                        <div class="score-badge">${score}% Match</div>
+                    </div>
+                    <div class="property-content">
+                        <div class="property-code">${property.code || `Property #${property.property_id}`}</div>
+                        <div class="property-location">📍 ${property.location || 'Location not specified'}</div>
+                        
+                        ${property.price ? `
+                            <div class="property-price" style="margin: 10px 0; font-weight: bold; color: #667eea; font-size: 1.1rem;">
+                                💰 ₹${property.price} Crores
+                            </div>
+                        ` : ''}
+                        
+                        ${property.overview ? `
+                            <div class="property-overview" style="margin: 10px 0; color: #666; font-size: 0.9rem; line-height: 1.4;">
+                                ${property.overview.length > 150 ? property.overview.substring(0, 150) + '...' : property.overview}
+                            </div>
+                        ` : ''}
+                        
+                        ${property.match_explanation ? `
+                            <div class="match-details" style="margin: 10px 0;">
+                                <div style="font-size: 0.85rem; color: #888;">
+                                    ${property.match_explanation}
+                                </div>
+                            </div>
+                        ` : ''}
+                        
+                        ${property.images && property.images.length > 1 ? `
+                            <div class="property-images" style="margin: 10px 0; font-size: 0.9rem; color: #666;">
+                                📸 ${property.images.length} Images Available
+                            </div>
+                        ` : ''}
+                        
+                        <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #eee;">
+                            <button style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 8px 16px; border-radius: 5px; font-size: 0.9rem; cursor: pointer; width: 100%;" 
+                                    onclick="event.stopPropagation(); showPropertyDetails(${property.property_id})">
+                                👁️ View Full Details
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Property Details Modal Functions
+        async function showPropertyDetails(propertyId) {
+            const modal = document.getElementById('propertyModal');
+            const modalContent = document.getElementById('modalContent');
+            const modalTitle = document.getElementById('modalTitle');
+            
+            // Show modal with loading state
+            modal.style.display = 'block';
+            modalContent.innerHTML = '<div class="loading">Loading property details...</div>';
+            modalTitle.textContent = 'Property Details';
+            
+            try {
+                const response = await fetch(`api/property_detail_view.php?id=${propertyId}`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                if (data.status === 'error') {
+                    throw new Error(data.message);
+                }
+                
+                const property = data.property;
+                modalTitle.textContent = `${property.code || 'Property #' + property.property_id} - ${property.location}`;
+                
+                modalContent.innerHTML = createPropertyDetailHTML(property);
+                
+            } catch (error) {
+                console.error('Error loading property details:', error);
+                modalContent.innerHTML = `
+                    <div class="error-message">
+                        <h3>❌ Error Loading Property Details</h3>
+                        <p>${error.message}</p>
+                        <button onclick="closePropertyModal()" style="margin-top: 15px; padding: 10px 20px; background: #dc3545; color: white; border: none; border-radius: 5px; cursor: pointer;">Close</button>
+                    </div>
+                `;
+            }
+        }
+
+        function closePropertyModal() {
+            const modal = document.getElementById('propertyModal');
+            modal.style.display = 'none';
+        }
+
+        function createPropertyDetailHTML(property) {
+            const formatPrice = (price) => price ? `₹${price} Crores` : 'Price not specified';
+            const formatDate = (date) => date && date !== '1900-01-01' ? new Date(date).toLocaleDateString() : 'Not specified';
+            const formatArea = (area) => area ? `${area} sq ft` : 'Not specified';
+            
+            return `
+                ${property.price || property.price_listed ? `
+                    <div class="price-highlight">
+                        <div class="main-price">${formatPrice(property.price)}</div>
+                        ${property.price_listed && property.price_listed !== property.price ? 
+                            `<div class="listed-price">Listed: ${formatPrice(property.price_listed)}</div>` : ''}
+                    </div>
+                ` : ''}
+
+                <div class="property-detail-section">
+                    <h3>🏠 Basic Information</h3>
+                    <div class="property-detail-grid">
+                        <div class="detail-item">
+                            <div class="detail-label">Property Code</div>
+                            <div class="detail-value">${property.code || 'Not assigned'}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Location</div>
+                            <div class="detail-value">${property.location || 'Not specified'}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Total Area</div>
+                            <div class="detail-value">${formatArea(property.area_total)}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Built-up Area</div>
+                            <div class="detail-value">${formatArea(property.area_built_up)}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Status</div>
+                            <div class="detail-value">${property.status === 'A' ? '✅ Active' : property.status === 'I' ? '⚠️ Inactive' : property.status}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Clear Title</div>
+                            <div class="detail-value">${property.clear_title === 'Y' ? '✅ Yes' : '❌ No'}</div>
+                        </div>
+                    </div>
+                </div>
+
+                ${property.overview ? `
+                    <div class="property-detail-section">
+                        <h3>📝 Overview</h3>
+                        <p style="line-height: 1.6; color: #555;">${property.overview}</p>
+                    </div>
+                ` : ''}
+
+                ${property.layout ? `
+                    <div class="property-detail-section">
+                        <h3>🏗️ Layout</h3>
+                        <p style="line-height: 1.6; color: #555; white-space: pre-line;">${property.layout}</p>
+                    </div>
+                ` : ''}
+
+                ${property.amenities ? `
+                    <div class="property-detail-section">
+                        <h3>🌟 Amenities</h3>
+                        <p style="line-height: 1.6; color: #555;">${property.amenities}</p>
+                    </div>
+                ` : ''}
+
+                <div class="property-detail-section">
+                    <h3>📅 Important Dates</h3>
+                    <div class="property-detail-grid">
+                        <div class="detail-item">
+                            <div class="detail-label">Date of Registration</div>
+                            <div class="detail-value">${formatDate(property.date_of_registration)}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Last Inspection</div>
+                            <div class="detail-value">${formatDate(property.inspection_date)}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Last Visit</div>
+                            <div class="detail-value">${formatDate(property.last_visit)}</div>
+                        </div>
+                        ${property.is_sold === 'Y' ? `
+                            <div class="detail-item">
+                                <div class="detail-label">Date Sold</div>
+                                <div class="detail-value">${formatDate(property.sold_date)}</div>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+
+                ${property.brokerage_percent ? `
+                    <div class="property-detail-section">
+                        <h3>💼 Financial Details</h3>
+                        <div class="property-detail-grid">
+                            <div class="detail-item">
+                                <div class="detail-label">Brokerage Percentage</div>
+                                <div class="detail-value">${property.brokerage_percent}%</div>
+                            </div>
+                            ${property.is_sold === 'Y' && property.sold_amount ? `
+                                <div class="detail-item">
+                                    <div class="detail-label">Sold Amount</div>
+                                    <div class="detail-value">${formatPrice(property.sold_amount)}</div>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                ` : ''}
+
+                ${property.has_liabilities === 'Y' && property.liabilities_desc ? `
+                    <div class="property-detail-section">
+                        <h3>⚠️ Liabilities</h3>
+                        <p style="line-height: 1.6; color: #d63384;">${property.liabilities_desc}</p>
+                    </div>
+                ` : ''}
+
+                ${property.images && property.images.length > 0 ? `
+                    <div class="property-detail-section">
+                        <h3>📸 Property Images (${property.images.length})</h3>
+                        <div class="image-gallery">
+                            ${property.images.map(image => `
+                                <div class="gallery-image">
+                                    <img src="uploads/inspection_images/${image.filename}" 
+                                         alt="${image.name || 'Property image'}" 
+                                         onerror="this.parentElement.style.display='none'"
+                                         onclick="window.open(this.src, '_blank')">
+                                </div>
+                            `).join('')}
+                        </div>
+                        <p style="margin-top: 10px; font-size: 0.9rem; color: #666;">Click on any image to view full size</p>
+                    </div>
+                ` : ''}
+
+                ${property.tags ? `
+                    <div class="property-detail-section">
+                        <h3>🏷️ Tags</h3>
+                        <p style="line-height: 1.6; color: #555;">${property.tags}</p>
+                    </div>
+                ` : ''}
+            `;
+        }
+
+        // Close modal when clicking outside of it
+        window.onclick = function(event) {
+            const modal = document.getElementById('propertyModal');
+            if (event.target === modal) {
+                closePropertyModal();
+            }
+        }
+
+        // Auto-focus search input on page load
+        window.addEventListener('load', () => {
+            searchQuery.focus();
+        });
+    </script>
+
+    <!-- Property Details Modal -->
+    <div id="propertyModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Property Details</h2>
+                <span class="modal-close" onclick="closePropertyModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div id="modalContent">
+                    <div class="loading">Loading property details...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

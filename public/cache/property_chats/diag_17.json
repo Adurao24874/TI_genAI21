@@ -1,0 +1,32 @@
+[
+    {
+        "role": "user",
+        "content": "are there kindergartens for my children near this property?",
+        "timestamp": "2026-01-15T12:35:16+01:00"
+    },
+    {
+        "role": "assistant",
+        "content": "Thank you for your interest! I'm having a brief technical issue. Based on what you've shared, Would you like me to search for matching properties?\n\nNote: I couldn't fetch nearby places (Places API): Geocoding returned no results. I can try a broader search by location name if you'd like.",
+        "timestamp": "2026-01-15T12:35:17+01:00"
+    },
+    {
+        "role": "user",
+        "content": "are there kindergartens for my children near this property?",
+        "timestamp": "2026-01-15T12:35:17+01:00"
+    },
+    {
+        "role": "assistant",
+        "content": "Thank you for your interest! I'm having a brief technical issue. Based on what you've shared, Would you like me to search for matching properties?\n\nTop Kindergarten: Little Caps Preschool - Siolim (rating: 5) \u2014 0.59 km (~1 min drive)\nTop picks: 1) Little Caps Preschool - Siolim (5); 2) Naga house (5); 3) Ohana Kindergarten and Music School (5); 4) Yellow House Preschool (5); 5) Bachpan Play School in Mapusa | Best Preschool Near Me | Nursery School & Kindergarten for Your Child\u2019s Bright Start (5)",
+        "timestamp": "2026-01-15T12:35:18+01:00"
+    },
+    {
+        "role": "user",
+        "content": "what is nearby",
+        "timestamp": "2026-01-15T12:35:18+01:00"
+    },
+    {
+        "role": "assistant",
+        "content": "Thank you for your interest! I'm having a brief technical issue. Based on what you've shared, Would you like me to search for matching properties?\n\nTop Places: CARTE BLANCHE LUXURY VILLA (rating: 5) \u2014 0.00 km (~1 min drive)\nTop picks: 1) CARTE BLANCHE LUXURY VILLA (5); 2) Kayaking (5); 3) Siolim Hill View Point (5); 4) Sid Island (5); 5) 8 Boheim Avenue (5)",
+        "timestamp": "2026-01-15T12:35:23+01:00"
+    }
+]

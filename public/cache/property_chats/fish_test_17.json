@@ -1,0 +1,12 @@
+[
+    {
+        "role": "user",
+        "content": "Recommend hotels with best fish thali nearby",
+        "timestamp": "2026-01-14T12:27:37+01:00"
+    },
+    {
+        "role": "assistant",
+        "content": "Thank you for your interest! I'm having a brief technical issue. Based on what you've shared, Would you like me to search for matching properties?\n\nTop Hotel: Ziva Suites (rating: 4.6) \u2014 1.59 km (~3 min drive)\nTop picks: 1) Ziva Suites (4.6); 2) Siolim House (4.5); 3) Hacienda De Goa Resort (4.5); 4) Jungle by sturmfrei Vagator (4.4); 5) Cochichos Resort (4.4)",
+        "timestamp": "2026-01-14T12:27:42+01:00"
+    }
+]

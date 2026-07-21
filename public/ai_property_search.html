@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Property Search</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .search-hero {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 4rem 0;
+        }
+        
+        .search-box {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 2rem;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .property-card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            overflow: hidden;
+        }
+        
+        .property-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+        
+        .property-image {
+            height: 200px;
+            object-fit: cover;
+            border-radius: 15px 15px 0 0;
+        }
+        
+        .property-placeholder {
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(135deg, #e9ecef 0%, #dee2e6 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border: 2px dashed #adb5bd;
+            color: #6c757d;
+            text-align: center;
+            border-radius: 15px 15px 0 0;
+        }
+
+        .property-placeholder .icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+
+        .property-placeholder .text {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .property-placeholder .subtext {
+            font-size: 12px;
+            opacity: 0.7;
+        }
+        
+        .similarity-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: linear-gradient(45deg, #28a745, #20c997);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+        
+        .price-tag {
+            color: #28a745;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+        
+        .overview-text, .amenities-text {
+            background: rgba(0, 123, 255, 0.1);
+            padding: 0.5rem;
+            border-radius: 8px;
+            border-left: 3px solid #007bff;
+        }
+        
+        .property-details {
+            background: rgba(108, 117, 125, 0.1);
+            padding: 0.5rem;
+            border-radius: 8px;
+        }
+        
+        .feature-highlight {
+            background: rgba(255, 193, 7, 0.1);
+            padding: 0.5rem;
+            border-radius: 8px;
+            border-left: 3px solid #ffc107;
+        }
+        
+        .search-btn {
+            background: linear-gradient(45deg, #28a745, #20c997);
+            border: none;
+            border-radius: 25px;
+            padding: 10px 30px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        
+        .search-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+        }
+        
+        .loading {
+            display: none;
+        }
+        
+        .example-queries {
+            margin-top: 1rem;
+        }
+        
+        .example-query {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            margin: 0.25rem;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .example-query:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+        
+        .no-results {
+            text-align: center;
+            padding: 3rem;
+            color: #6c757d;
+        }
+        
+        .feature-highlight {
+            background: #f8f9fa;
+            padding: 0.5rem;
+            border-radius: 8px;
+            margin: 0.5rem 0;
+            font-size: 0.9rem;
+            color: #495057;
+        }
+        
+        .visual-features-highlight {
+            background: linear-gradient(135deg, #e3f2fd, #f3e5f5);
+            padding: 1rem;
+            border-radius: 12px;
+            margin: 0.5rem 0;
+            font-size: 0.9rem;
+            color: #495057;
+            border-left: 4px solid #2196f3;
+        }
+        
+        .feature-content {
+            line-height: 1.6;
+        }
+        
+        .visual-features-content {
+            line-height: 1.6;
+        }
+        
+        .feature-item {
+            color: #007bff;
+            font-weight: 500;
+            display: block;
+            margin: 0.3rem 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- Hero Section -->
+    <div class="search-hero">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-md-8">
+                    <div class="d-flex justify-content-between align-items-start mb-4">
+                        <div>
+                            <h1 class="display-4 mb-3">
+                                <i class="fas fa-home"></i> AI Property Search
+                            </h1>
+                            <p class="lead">Find your perfect property using natural language. Describe what you're looking for!</p>
+                        </div>
+                        <div class="text-end">
+                            <div class="btn-group">
+                                <button class="btn btn-sm btn-outline-light" id="adminMigrationsBtn" onclick="adminOpenMigrations()">
+                                    <i class="fas fa-tools"></i> Admin
+                                </button>
+                                <button class="btn btn-sm btn-outline-light" onclick="adminTriggerBackfill()" title="Trigger embedding backfill">
+                                    <i class="fas fa-database"></i> Backfill
+                                </button>
+                                <button class="btn btn-sm btn-outline-light" onclick="adminCheckBackfillProgress()" title="Check backfill progress">
+                                    <i class="fas fa-tachometer-alt"></i> Progress
+                                </button>
+                            </div>
+                            <div class="d-inline-block ms-2">
+                                <div class="form-check form-switch text-white small">
+                                    <input class="form-check-input" type="checkbox" id="useRagSwitch" onchange="toggleUseRag(this.checked)">
+                                    <label class="form-check-label" for="useRagSwitch">Use RAG</label>
+                                </div>
+                                <div id="ragServerStatus" class="small text-white mt-1"></div>
+                            </div>
+                            <div id="adminStatus" class="small text-white mt-2"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="search-box">
+                        <form id="searchForm">
+                            <div class="input-group input-group-lg mb-3">
+                                <input 
+                                    type="text" 
+                                    id="searchQuery" 
+                                    class="form-control" 
+                                    placeholder="e.g., 'modern kitchen with white cabinets', 'Dona Paula plots', '5 crore villa with swimming pool'"
+                                    style="border-radius: 25px 0 0 25px; border: none;"
+                                >
+                                <button 
+                                    type="submit" 
+                                    class="btn search-btn"
+                                    style="border-radius: 0 25px 25px 0;"
+                                >
+                                    <i class="fas fa-search"></i> Search
+                                </button>
+                            </div>
+                            
+                            <!-- Search Type Options -->
+                            <div class="row text-center">
+                                <div class="col-md-4">
+                                    <input type="radio" class="btn-check" name="searchType" id="hybrid" value="hybrid" checked>
+                                    <label class="btn btn-outline-light btn-sm" for="hybrid">
+                                        <i class="fas fa-brain"></i> Smart Search
+                                    </label>
+                                </div>
+                                <div class="col-md-4">
+                                    <input type="radio" class="btn-check" name="searchType" id="visual" value="visual">
+                                    <label class="btn btn-outline-light btn-sm" for="visual">
+                                        <i class="fas fa-eye"></i> Visual Search
+                                    </label>
+                                </div>
+                                <div class="col-md-3">
+                                    <input type="radio" class="btn-check" name="searchType" id="text" value="text">
+                                    <label class="btn btn-outline-light btn-sm" for="text">
+                                        <i class="fas fa-font"></i> Text Search
+                                    </label>
+                                </div>
+                                <div class="col-md-3">
+                                    <input type="radio" class="btn-check" name="searchType" id="rag" value="rag">
+                                    <label class="btn btn-outline-light btn-sm" for="rag">
+                                        <i class="fas fa-robot"></i> RAG Search
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- RAG Options (hidden unless RAG selected) -->
+                            <div id="ragOptions" class="row mt-3" style="display: none;">
+                                <div class="col-md-3 mb-2">
+                                    <label class="form-label text-white small">RAG Mode</label>
+                                    <select id="ragMode" class="form-select form-select-sm">
+                                        <option value="rerank">Cross-Encoder Rerank (fast)</option>
+                                        <option value="llm">LLM Rerank & Explain (slower)</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3 mb-2">
+                                    <label class="form-label text-white small">Top K Retrieval</label>
+                                    <input id="ragTopKRetrieval" type="number" min="10" max="1000" value="200" class="form-control form-control-sm">
+                                </div>
+                                <div class="col-md-3 mb-2">
+                                    <label class="form-label text-white small">Top K Rerank</label>
+                                    <input id="ragTopKRerank" type="number" min="1" max="100" value="20" class="form-control form-control-sm">
+                                </div>
+                                <div class="col-md-3 mb-2 d-flex align-items-end">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="ragIncludeExplanations">
+                                        <label class="form-check-label text-white small" for="ragIncludeExplanations">Include Explanations</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Buttons Section -->
+    <div class="container mt-4">
+        <div class="text-center">
+            <div class="d-flex justify-content-center gap-3 flex-wrap">
+                <button class="btn btn-outline-primary btn-lg" onclick="viewAllProperties()">
+                    <i class="fas fa-list"></i> View All Properties
+                </button>
+                <a href="ai_property_chatbot.html" class="btn btn-lg" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none;">
+                    <i class="fas fa-comments"></i> Chat with PropertyGuru
+                </a>
+            </div>
+            <p class="text-muted mt-2">Browse all properties or chat with our AI consultant to find your dream home</p>
+        </div>
+    </div>
+
+    <!-- Results Section -->
+    <div class="container mt-5">
+        <!-- Loading Indicator -->
+        <div id="loading" class="loading text-center">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-3">Analyzing your query with AI...</p>
+        </div>
+
+        <!-- Results -->
+        <div id="results" class="row"></div>
+        
+        <!-- Pagination Controls -->
+        <div id="pagination" class="d-flex justify-content-center align-items-center mt-4" style="display: none;">
+            <button id="prevPage" class="btn btn-outline-primary me-2" onclick="changePage(-1)">
+                <i class="fas fa-chevron-left"></i> Previous
+            </button>
+            <span id="pageInfo" class="mx-3"></span>
+            <button id="nextPage" class="btn btn-outline-primary ms-2" onclick="changePage(1)">
+                Next <i class="fas fa-chevron-right"></i>
+            </button>
+        </div>
+        
+        <!-- No Results -->
+        <div id="noResults" class="no-results" style="display: none;">
+            <i class="fas fa-search fa-3x mb-3"></i>
+            <h3>No matching properties found</h3>
+            <p>Try a different search query or check out the example searches above.</p>
+        </div>
+    </div>
+
+    <!-- Property Details Modal -->
+    <div class="modal fade" id="propertyModal" tabindex="-1" aria-labelledby="propertyModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="propertyModalLabel">Property Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="propertyModalBody">
+                    <!-- Property details will be loaded here -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" id="contactBtn">Contact Agent</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Backfill Confirmation Modal -->
+    <div class="modal fade" id="backfillModal" tabindex="-1" aria-labelledby="backfillModalLabel" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <form id="backfillForm" onsubmit="return false;">
+            <div class="modal-header">
+              <h5 class="modal-title" id="backfillModalLabel">Trigger Embedding Backfill</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              <div class="mb-2">
+                <label class="form-label">Admin Token</label>
+                <input type="password" id="backfillToken" class="form-control" placeholder="X-ADMIN-TOKEN" required>
+              </div>
+              <div class="row">
+                <div class="col-md-6 mb-2">
+                  <label class="form-label">Limit (per batch)</label>
+                  <input type="number" id="backfillLimit" class="form-control" value="200" min="1">
+                </div>
+                <div class="col-md-6 mb-2">
+                  <label class="form-label">Options</label>
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="backfillFull">
+                    <label class="form-check-label" for="backfillFull">Full backfill</label>
+                  </div>
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="backfillForce">
+                    <label class="form-check-label" for="backfillForce">Force recompute</label>
+                  </div>
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="backfillDryRun">
+                    <label class="form-check-label" for="backfillDryRun">Dry run (no DB writes)</label>
+                  </div>
+                </div>
+              </div>
+              <div id="backfillModalMsg" class="small text-muted mt-2"></div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" id="backfillCancel" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+              <button type="button" id="backfillSubmit" class="btn btn-primary">Trigger Backfill</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Store properties data for detailed view
+        let propertiesData = [];
+
+        function formatVisualFeatures(visualFeatures) {
+            if (!visualFeatures) return '';
+            
+            // Convert newlines to breaks and enhance formatting
+            let formatted = visualFeatures.replace(/\n/g, '<br>');
+            
+            // Highlight feature categories
+            formatted = formatted.replace(/FEATURES DETECTED:/gi, '<strong class="text-primary">FEATURES DETECTED:</strong>');
+            formatted = formatted.replace(/ROOM TYPE:/gi, '<strong class="text-success">ROOM TYPE:</strong>');
+            formatted = formatted.replace(/COLORS:/gi, '<strong class="text-warning">COLORS:</strong>');
+            formatted = formatted.replace(/LIGHTING:/gi, '<strong class="text-info">LIGHTING:</strong>');
+            formatted = formatted.replace(/MATERIALS:/gi, '<strong class="text-secondary">MATERIALS:</strong>');
+            formatted = formatted.replace(/STYLE:/gi, '<strong class="text-dark">STYLE:</strong>');
+            
+            // Highlight bullet points
+            formatted = formatted.replace(/- ([^<\n]+)/g, '<span class="feature-item">• $1</span>');
+            
+            return formatted;
+        }
+
+        function setQuery(query) {
+            document.getElementById('searchQuery').value = query;
+            searchProperties();
+        }
+
+        // Admin helpers (open migrations page and improved backfill modal + polling)
+        function adminOpenMigrations() {
+            // Open the migrations UI in a new tab; user will enter token on that page
+            window.open('/public/admin_migrations.html', '_blank');
+        }
+
+        function adminTriggerBackfill() {
+            showBackfillModal();
+        }
+
+        function showBackfillModal() {
+            const form = document.getElementById('backfillForm');
+            form.reset();
+            document.getElementById('backfillModalMsg').textContent = '';
+            const modal = new bootstrap.Modal(document.getElementById('backfillModal'));
+            modal.show();
+        }
+
+        let currentBackfillJob = null;
+        let currentBackfillToken = null;
+        let backfillPollInterval = null;
+
+        // Wire submit button (script placed at end of body so elements exist)
+        (function() {
+            const btn = document.getElementById('backfillSubmit');
+            if (btn) {
+                btn.addEventListener('click', async function() {
+                    const token = document.getElementById('backfillToken').value.trim();
+                    if (!token) { alert('Admin token is required'); return; }
+                    const limit = parseInt(document.getElementById('backfillLimit').value || '200');
+                    const full = document.getElementById('backfillFull').checked;
+                    const force = document.getElementById('backfillForce').checked;
+                    const dry_run = document.getElementById('backfillDryRun').checked;
+
+                    btn.disabled = true;
+                    btn.textContent = 'Queuing...';
+
+                    try {
+                        const payload = JSON.stringify({ limit: limit, full: full, force: force, dry_run: dry_run });
+                        const res = await fetch('/internship/pmg_crm_stage/public/api/admin_proxy.php?endpoint=backfill', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'X-ADMIN-TOKEN': token },
+                            body: payload
+                        });
+                        if (!res.ok) {
+                            const txt = await res.text();
+                            throw new Error('API error: ' + res.status + '\n' + txt);
+                        }
+                        const data = await res.json();
+                        const jobId = data.job_id || data.job || data.id || null;
+                        currentBackfillJob = jobId;
+                        currentBackfillToken = token;
+                        document.getElementById('adminStatus').textContent = 'Backfill queued: ' + jobId;
+                        document.getElementById('backfillModalMsg').textContent = 'Backfill queued: ' + jobId;
+                        // close modal
+                        const modalEl = document.getElementById('backfillModal');
+                        const modal = bootstrap.Modal.getInstance(modalEl);
+                        if (modal) modal.hide();
+                        // start polling for job status
+                        pollBackfillJob(jobId, token);
+                    } catch (e) {
+                        alert('Failed to queue backfill: ' + e.message);
+                    } finally {
+                        btn.disabled = false;
+                        btn.textContent = 'Trigger Backfill';
+                    }
+                });
+            }
+        })();
+
+        async function pollBackfillJob(jobId, token) {
+            if (backfillPollInterval) clearInterval(backfillPollInterval);
+            const statusEl = document.getElementById('adminStatus');
+            async function tick() {
+                try {
+                    const res = await fetch('/internship/pmg_crm_stage/public/api/admin_proxy.php?endpoint=backfill_status', { headers: { 'X-ADMIN-TOKEN': token } });
+                    if (!res.ok) { statusEl.textContent = 'Could not fetch job status: ' + res.status; return; }
+                    const data = await res.json();
+                    const jobs = data.jobs || [];
+                    const job = jobs.find(j => j.id === jobId || j.id == jobId || j.job_id === jobId);
+                    if (job) {
+                        statusEl.textContent = 'Job ' + jobId + ' - ' + job.status + (job.result ? ' - ' + JSON.stringify(job.result) : '');
+                        // update percent via progress endpoint
+                        const p = await fetch('/internship/pmg_crm_stage/public/api/admin_proxy.php?endpoint=backfill_progress', { headers: { 'X-ADMIN-TOKEN': token } });
+                        if (p.ok) { const pd = await p.json(); statusEl.textContent += ' | ' + pd.done + '/' + pd.total + ' (' + pd.percent_complete + '%)'; }
+                        if (job.status === 'finished' || job.status === 'failed') { clearInterval(backfillPollInterval); backfillPollInterval = null; }
+                    } else {
+                        statusEl.textContent = 'Job ' + jobId + ' - not yet visible in job list';
+                    }
+                } catch (e) {
+                    statusEl.textContent = 'Status poll error: ' + e.message;
+                }
+            }
+            await tick();
+            backfillPollInterval = setInterval(tick, 2000);
+        }
+
+        function adminCheckBackfillProgress() {
+            const token = prompt('Enter admin token to check backfill progress (X-ADMIN-TOKEN):');
+            if (!token) return;
+            fetch('/internship/pmg_crm_stage/public/api/admin_proxy.php?endpoint=backfill_progress', { method: 'GET', headers: { 'X-ADMIN-TOKEN': token } })
+                .then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+                .then(data => {
+                    alert('Backfill progress:\nTotal: ' + data.total + '\nDone: ' + data.done + '\nPercent: ' + data.percent_complete + '%');
+                    document.getElementById('adminStatus').textContent = 'Progress: ' + data.done + '/' + data.total + ' (' + data.percent_complete + '%)';
+                })
+                .catch(e => { alert('Progress check failed: ' + e.message); });
+        }
+
+        // RAG toggle helpers
+        function toggleUseRag(enabled) {
+            sessionStorage.setItem('use_rag', enabled ? '1' : '0');
+            document.getElementById('ragOptions').style.display = enabled ? 'flex' : 'none';
+            // if enabling RAG but server reports it's disabled, warn the user
+            if (enabled) {
+                fetch('/internship/pmg_crm_stage/public/api/admin_proxy.php?endpoint=rag_status')
+                    .then(r => r.json())
+                    .then(s => {
+                        if (!s.enabled) alert('RAG is not enabled on the server. Set RAG_ENABLED=1 and restart the embedding service to enable.');
+                        document.getElementById('ragServerStatus').textContent = s.enabled ? 'RAG server: enabled' : 'RAG server: disabled';
+                    }).catch(e => { document.getElementById('ragServerStatus').textContent = 'RAG server: unknown'; });
+            } else {
+                document.getElementById('ragServerStatus').textContent = '';
+            }
+        }
+
+        // Initialize from session
+        (function() {
+            const val = sessionStorage.getItem('use_rag');
+            const enabled = val === '1';
+            document.getElementById('useRagSwitch').checked = enabled;
+            document.getElementById('ragOptions').style.display = enabled ? 'flex' : 'none';
+            if (enabled) {
+                fetch('/internship/pmg_crm_stage/public/api/admin_proxy.php?endpoint=rag_status')
+                    .then(r => r.json())
+                    .then(s => { document.getElementById('ragServerStatus').textContent = s.enabled ? 'RAG server: enabled' : 'RAG server: disabled'; })
+                    .catch(e => { document.getElementById('ragServerStatus').textContent = 'RAG server: unknown'; });
+                }
+        })();
+
+        function searchProperties() {
+            try {
+                const query = document.getElementById('searchQuery').value.trim();
+                if (!query) {
+                    alert('Please enter a search query');
+                    return;
+                }
+
+                // Get selected search type
+                // Determine search type; allow session-level RAG override
+                let searchType = document.querySelector('input[name="searchType"]:checked').value;
+                const useRag = sessionStorage.getItem('use_rag') === '1';
+                if (useRag) searchType = 'rag';
+
+                // If RAG selected, read options
+                const ragMode = document.getElementById('ragMode') ? document.getElementById('ragMode').value : null;
+                const ragTopKRetrieval = document.getElementById('ragTopKRetrieval') ? parseInt(document.getElementById('ragTopKRetrieval').value || '200') : 200;
+                const ragTopKRerank = document.getElementById('ragTopKRerank') ? parseInt(document.getElementById('ragTopKRerank').value || '20') : 20;
+                const ragIncludeExplanations = document.getElementById('ragIncludeExplanations') ? (document.getElementById('ragIncludeExplanations').checked ? true : false) : false;
+
+                // Show loading
+                document.getElementById('loading').style.display = 'block';
+                document.getElementById('results').innerHTML = '';
+                document.getElementById('noResults').style.display = 'none';
+
+                // Make API request (use absolute path to avoid relative-resolution issues)
+                const apiUrl = '/internship/pmg_crm_stage/public/api/property_search.php';
+
+                // Helper: send JSON POST
+                function postJson() {
+                    return fetch(apiUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ 
+                            query: query, 
+                            limit: 10,
+                            search_type: searchType,
+                            rag_mode: ragMode,
+                            rag_top_k_retrieval: ragTopKRetrieval,
+                            rag_top_k_rerank: ragTopKRerank,
+                            rag_include_explanations: ragIncludeExplanations
+                        })
+                    });
+                }
+
+                // Helper: send form-encoded POST (avoids CORS preflight)
+                function postForm() {
+                    return fetch(apiUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                        },
+                        body: new URLSearchParams({ query: query, limit: 10, search_type: searchType, rag_mode: ragMode, rag_top_k_retrieval: ragTopKRetrieval, rag_top_k_rerank: ragTopKRerank, rag_include_explanations: ragIncludeExplanations })
+                    });
+                }
+
+                // Try JSON POST first; if server returns 405 (preflight/Method Not Allowed), retry with form-encoded
+                postJson()
+                .then(response => {
+                    console.log('Response status:', response.status);
+                    console.log('Response headers:', response.headers);
+
+                    if (response.status === 405) {
+                        // Attempt fallback without triggering preflight
+                        console.warn('Server returned 405 for JSON POST; retrying with form-encoded POST');
+                        return postForm().then(fallbackResp => {
+                            console.log('Fallback response status:', fallbackResp.status);
+                            if (!fallbackResp.ok) {
+                                return fallbackResp.text().then(text => {
+                                    console.error('Server error body (fallback):', text);
+                                    throw new Error(`HTTP error! status: ${fallbackResp.status} - ${text}`);
+                                });
+                            }
+                            return fallbackResp.text();
+                        });
+                    }
+
+                    if (!response.ok) {
+                        // Read server body for better debugging, then throw
+                        return response.text().then(text => {
+                            console.error('Server error body:', text);
+                            throw new Error(`HTTP error! status: ${response.status} - ${text}`);
+                        });
+                    }
+
+                    return response.text();
+                })
+                .then(text => {
+                    console.log('Raw response text:', text);
+                    
+                    let data;
+                    try {
+                        data = JSON.parse(text);
+                    } catch (parseError) {
+                        console.error('JSON parse error:', parseError);
+                        throw new Error('Invalid JSON response: ' + text.substring(0, 100));
+                    }
+                    
+                    document.getElementById('loading').style.display = 'none';
+                    
+                    console.log('Parsed API Response:', data); // Debug log
+                    
+                    if (data.error) {
+                        alert('API Error: ' + data.error);
+                        return;
+                    }
+
+                    displayResults(data);
+                })
+                .catch(error => {
+                    document.getElementById('loading').style.display = 'none';
+                    console.error('Error:', error);
+                    alert('An error occurred while searching: ' + error.message);
+                });
+            } catch (error) {
+                console.error('Search function error:', error);
+                alert('An error occurred: ' + error.message);
+            }
+        }
+
+        function displayResults(data) {
+            const resultsContainer = document.getElementById('results');
+            
+            console.log('Displaying results:', data); // Debug log
+            
+            if (!data.properties || data.properties.length === 0) {
+                document.getElementById('noResults').style.display = 'block';
+                return;
+            }
+
+            // Store properties data for detailed view
+            propertiesData = data.properties;
+
+            // Add results header
+            resultsContainer.innerHTML = `
+                <div class="col-12 mb-4">
+                    <h3><i class="fas fa-list"></i> Search Results</h3>
+                    <p class="text-muted">Found ${data.total_results} properties matching "${data.query}"</p>
+                </div>
+            `;
+
+            // Add property cards
+            data.properties.forEach((property, index) => {
+                console.log('Creating card for property:', property); // Debug log
+                const card = createPropertyCard(property, index); // Pass index as parameter
+                resultsContainer.appendChild(card);
+            });
+        }
+
+        function getStatusBadgeColor(status) {
+            switch(status) {
+                case 'A': return 'success';
+                case 'S': return 'danger';
+                case 'I': return 'warning';
+                case 'H': return 'info';
+                default: return 'secondary';
+            }
+        }
+
+        function createPropertyCard(property, index) {
+            console.log('Creating property card with data:', property);
+            
+            const col = document.createElement('div');
+            col.className = 'col-md-6 col-lg-4 mb-4';
+            
+            // Create image content based on availability
+            let imageContent = '';
+            if (property.image_url && property.image_url !== 'null' && property.image_url !== null) {
+                imageContent = `
+                    <img src="${property.image_url}" class="card-img-top property-image" alt="Property Image" 
+                         onload="this.style.display='block'; this.nextElementSibling.style.display='none';"
+                         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                    <div class="property-placeholder" style="display: none;">
+                        <div class="icon">🏠</div>
+                        <div class="text">Property Image</div>
+                        <div class="subtext">Not Available</div>
+                    </div>`;
+            } else {
+                imageContent = `
+                    <div class="property-placeholder">
+                        <div class="icon">🏠</div>
+                        <div class="text">Property Image</div>
+                        <div class="subtext">Not Available</div>
+                    </div>`;
+            }
+            
+            col.innerHTML = `
+                <div class="card property-card h-100">
+                    <div class="position-relative">
+                        ${imageContent}
+                        <span class="similarity-badge">${property.similarity_percentage}% match</span>
+                    </div>
+                    <div class="card-body">
+                        <h5 class="card-title">${property.property_code || 'Property #' + property.property_id}</h5>
+                        
+                        <p class="card-text mb-2">
+                            <i class="fas fa-map-marker-alt text-primary"></i> 
+                            <strong>${property.location || 'Location not specified'}</strong>
+                        </p>
+                        
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <div class="price-tag">
+                                    <i class="fas fa-rupee-sign"></i> ${property.price_formatted || 'Price not available'}
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted">
+                                    <i class="fas fa-ruler-combined"></i> ${property.area_formatted || 'Area not available'}
+                                </small>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-2">
+                            <span class="badge bg-${getStatusBadgeColor(property.status)}">${property.status_text || 'Unknown'}</span>
+                            ${property.is_featured ? '<span class="badge bg-warning ms-1">Featured</span>' : ''}
+                        </div>
+                        
+                        ${property.complex_name ? `<p class="text-muted mb-2"><i class="fas fa-building"></i> ${property.complex_name}</p>` : ''}
+                        
+                        ${property.overview ? `
+                            <div class="overview-text mb-3">
+                                <small><strong>Overview:</strong> ${property.overview.substring(0, 120)}${property.overview.length > 120 ? '...' : ''}</small>
+                            </div>
+                        ` : ''}
+                        
+                        ${property.amenities ? `
+                            <div class="amenities-text mb-3">
+                                <small><strong>Amenities:</strong> ${property.amenities.substring(0, 100)}${property.amenities.length > 100 ? '...' : ''}</small>
+                            </div>
+                        ` : ''}
+                        
+                        <div class="property-details mb-3">
+                            <div class="row">
+                                ${property.area_built_up_formatted ? `
+                                    <div class="col-6">
+                                        <small class="text-muted">
+                                            <i class="fas fa-home"></i> Built: ${property.area_built_up_formatted}
+                                        </small>
+                                    </div>
+                                ` : ''}
+                                ${property.brokerage_percentage ? `
+                                    <div class="col-6">
+                                        <small class="text-muted">
+                                            <i class="fas fa-percent"></i> Brokerage: ${property.brokerage_percentage}%
+                                        </small>
+                                    </div>
+                                ` : ''}
+                            </div>
+                            <div class="row">
+                                <div class="col-6">
+                                    <small class="text-muted">
+                                        <i class="fas fa-certificate"></i> Clear Title: ${property.clear_title_text || 'N/A'}
+                                    </small>
+                                </div>
+                                <div class="col-6">
+                                    <small class="text-muted">
+                                        <i class="fas fa-tools"></i> ${property.development_status_text || 'N/A'}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-auto">
+                            <button class="btn btn-primary btn-sm me-2" onclick="viewProperty(${index})">
+                                <i class="fas fa-eye"></i> View Details
+                            </button>
+                            <button class="btn btn-outline-secondary btn-sm" onclick="viewImage('${property.image_url}')">
+                                <i class="fas fa-image"></i> View Image
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Render matched child images (parent-child RAG) if present
+            if (property.matched_images && property.matched_images.length > 0) {
+                try {
+                    const imgContainer = document.createElement('div');
+                    imgContainer.className = 'mb-2';
+                    imgContainer.innerHTML = '<small><strong>Matched images:</strong></small>';
+                    const thumbs = document.createElement('div');
+                    thumbs.className = 'd-flex mt-2';
+                    property.matched_images.slice(0,3).forEach(mi => {
+                        const imgName = mi.image_name || mi.imageName || null;
+                        const caption = mi.caption || '';
+                        const url = imgName ? `/internship/pmg_crm_stage/public/uploads/inspection_images/${imgName}` : null;
+                        const card = document.createElement('div');
+                        card.className = 'me-2 text-center';
+                        card.style.width = '90px';
+                        if (url) {
+                            card.innerHTML = `<img src="${url}" style="width:100%; height:60px; object-fit:cover; border-radius:6px; cursor:pointer;" onclick="window.open('${url}','_blank')"><div style="font-size:12px;">${caption ? caption.substring(0,30): ''}</div>`;
+                        } else {
+                            card.innerHTML = `<div class="property-placeholder" style="height:60px; width:100%; border-radius:6px; display:flex; align-items:center; justify-content:center;"><small>No image</small></div>`;
+                        }
+                        thumbs.appendChild(card);
+                    });
+                    imgContainer.appendChild(thumbs);
+                    const body = col.querySelector('.card-body');
+                    if (body) {
+                        body.insertBefore(imgContainer, body.querySelector('.mt-auto'));
+                    }
+                } catch(e) {
+                    console.warn('Failed to render matched images', e);
+                }
+            }
+
+            // Show short explanation when available
+            if (property.explanation) {
+                try {
+                    const expl = document.createElement('div');
+                    expl.className = 'mt-2 mb-2 text-muted small';
+                    expl.textContent = property.explanation.length > 120 ? property.explanation.substring(0,120) + '...' : property.explanation;
+                    const body = col.querySelector('.card-body');
+                    if (body) {
+                        body.insertBefore(expl, body.querySelector('.mt-auto'));
+                    }
+                } catch(e) {}
+            }
+
+            return col;
+        }
+
+        function viewProperty(propertyIndex) {
+            console.log('viewProperty called with index:', propertyIndex);
+            console.log('Available properties data:', propertiesData);
+            
+            const property = propertiesData[propertyIndex];
+            if (!property) {
+                console.error('Property not found at index:', propertyIndex);
+                alert('Property details not available');
+                return;
+            }
+
+            console.log('Showing details for property:', property);
+
+            const modalTitle = document.getElementById('propertyModalLabel');
+            const modalBody = document.getElementById('propertyModalBody');
+            
+            modalTitle.textContent = `${property.property_code || 'Property #' + property.property_id} - Details`;
+            
+            modalBody.innerHTML = `
+                <div class="container-fluid">
+                    <div class="row">
+                        <!-- Property Image -->
+                        <div class="col-md-6">
+                            ${property.image_url && property.image_url !== 'null' && property.image_url !== null ? 
+                                `<img src="${property.image_url}" class="img-fluid rounded shadow" alt="Property Image" 
+                                     style="width: 100%; height: 300px; object-fit: cover;"
+                                     onload="this.style.display='block'; this.nextElementSibling.style.display='none';"
+                                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                 <div class="property-placeholder" style="display: none; height: 300px;">
+                                     <div class="icon">🏠</div>
+                                     <div class="text">Property Image</div>
+                                     <div class="subtext">Not Available</div>
+                                 </div>` :
+                                `<div class="property-placeholder" style="height: 300px; border-radius: 8px;">
+                                     <div class="icon">🏠</div>
+                                     <div class="text">Property Image</div>
+                                     <div class="subtext">Not Available</div>
+                                 </div>`
+                            }
+                            <div class="mt-2 text-center">
+                                <span class="badge bg-primary fs-6">${property.similarity_percentage}% match with your search</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Basic Info -->
+                        <div class="col-md-6">
+                            <h4>${property.property_code || 'Property #' + property.property_id}</h4>
+                            <p class="lead"><i class="fas fa-map-marker-alt text-primary"></i> ${property.location || 'Location not specified'}</p>
+                            
+                            <div class="row mb-3">
+                                <div class="col-6">
+                                    <div class="price-tag fs-4">
+                                        <i class="fas fa-rupee-sign"></i> ${property.price_formatted || 'Price not available'}
+                                    </div>
+                                    ${property.price_listed_formatted && property.price_listed_formatted !== property.price_formatted ? 
+                                        `<small class="text-muted">Listed: ${property.price_listed_formatted}</small>` : ''}
+                                </div>
+                                <div class="col-6">
+                                    <h6>Area Details</h6>
+                                    <p class="mb-1"><strong>Total:</strong> ${property.area_formatted || 'N/A'}</p>
+                                    ${property.area_built_up_formatted ? `<p class="mb-1"><strong>Built-up:</strong> ${property.area_built_up_formatted}</p>` : ''}
+                                </div>
+                            </div>
+                            
+                            <div class="row mb-3">
+                                <div class="col-6">
+                                    <span class="badge bg-${getStatusBadgeColor(property.status)} fs-6">${property.status_text}</span>
+                                    ${property.is_featured ? '<span class="badge bg-warning fs-6 ms-1">Featured</span>' : ''}
+                                </div>
+                                <div class="col-6">
+                                    <p class="mb-0"><strong>Development:</strong> ${property.development_status_text || 'N/A'}</p>
+                                    <p class="mb-0"><strong>Clear Title:</strong> ${property.clear_title_text || 'N/A'}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <hr class="my-4">
+                    
+                    <!-- Detailed Information -->
+                    <div class="row">
+                        <!-- Overview -->
+                        ${property.overview ? `
+                            <div class="col-12 mb-4">
+                                <h5><i class="fas fa-info-circle text-primary"></i> Overview</h5>
+                                <div class="overview-text p-3">
+                                    ${property.overview}
+                                </div>
+                            </div>
+                        ` : ''}
+                        
+                        <!-- Layout -->
+                        ${property.layout ? `
+                            <div class="col-md-6 mb-4">
+                                <h5><i class="fas fa-home text-success"></i> Layout</h5>
+                                <div class="property-details p-3">
+                                    ${property.layout.replace(/\n/g, '<br>')}
+                                </div>
+                            </div>
+                        ` : ''}
+                        
+                        <!-- Amenities -->
+                        ${property.amenities ? `
+                            <div class="col-md-6 mb-4">
+                                <h5><i class="fas fa-star text-warning"></i> Amenities</h5>
+                                <div class="amenities-text p-3">
+                                    ${property.amenities}
+                                </div>
+                            </div>
+                        ` : ''}
+                        
+                        <!-- Financial Details -->
+                        <div class="col-md-6 mb-4">
+                            <h5><i class="fas fa-calculator text-info"></i> Financial Details</h5>
+                            <div class="property-details p-3">
+                                <p><strong>Current Price:</strong> ${property.price_formatted || 'N/A'}</p>
+                                ${property.price_listed_formatted ? `<p><strong>Listed Price:</strong> ${property.price_listed_formatted}</p>` : ''}
+                                ${property.brokerage_percentage ? `<p><strong>Brokerage:</strong> ${property.brokerage_percentage}%</p>` : ''}
+                                ${property.date_of_registration ? `<p><strong>Registration Date:</strong> ${property.date_of_registration}</p>` : ''}
+                            </div>
+                        </div>
+                        
+                        <!-- Property Details -->
+                        <div class="col-md-6 mb-4">
+                            <h5><i class="fas fa-clipboard-list text-secondary"></i> Property Details</h5>
+                            <div class="property-details p-3">
+                                ${property.complex_name ? `<p><strong>Complex:</strong> ${property.complex_name}</p>` : ''}
+                                ${property.tags ? `<p><strong>Tags:</strong> ${property.tags}</p>` : ''}
+                                ${property.possession_date && property.possession_date !== '1900-01-01' ? `<p><strong>Possession Date:</strong> ${property.possession_date}</p>` : ''}
+                                ${property.notes ? `<p><strong>Notes:</strong> ${property.notes}</p>` : ''}
+                            </div>
+                        </div>
+                        
+                        <!-- AI Analysis -->
+                        ${property.image_features ? `
+                            <div class="col-12 mb-4">
+                                <h5><i class="fas fa-robot text-primary"></i> AI Image Analysis</h5>
+                                <div class="feature-highlight p-3">
+                                    ${property.image_features.replace(/\n/g, '<br>')}
+                                </div>
+                            </div>
+                        ` : ''}
+                        
+                        ${property.feature_summary || property.visual_features ? `
+                            <div class="col-12 mb-4">
+                                <h5><i class="fas fa-brain text-success"></i> AI Analysis from Inspection Images</h5>
+                                
+                                ${property.feature_summary ? `
+                                    <div class="feature-highlight p-3 mb-3">
+                                        <h6><i class="fas fa-camera text-primary"></i> General Features</h6>
+                                        <div class="feature-content">
+                                            ${property.feature_summary.replace(/\n/g, '<br>')}
+                                        </div>
+                                    </div>
+                                ` : ''}
+                                
+                                ${property.visual_features ? `
+                                    <div class="visual-features-highlight p-3 mb-3">
+                                        <h6><i class="fas fa-eye text-info"></i> Detailed Visual Analysis</h6>
+                                        <div class="visual-features-content">
+                                            ${formatVisualFeatures(property.visual_features)}
+                                        </div>
+                                    </div>
+                                ` : ''}
+                                
+                                ${property.has_visual_features ? `
+                                    <div class="alert alert-info d-flex align-items-center" role="alert">
+                                        <i class="fas fa-lightbulb me-2"></i>
+                                        <small>This analysis was generated from ${property.embedding_count || 'multiple'} inspection image(s) using AI vision technology</small>
+                                    </div>
+                                ` : ''}
+
+                                ${property.matched_images && property.matched_images.length ? `
+                                    <div class="mt-3">
+                                        <h6><i class="fas fa-images text-primary"></i> Matched Images</h6>
+                                        <div class="d-flex flex-wrap mt-2">
+                                            ${property.matched_images.map(mi => `
+                                                <div class="me-2 mb-2" style="width:150px">
+                                                    ${mi.image_name ? `<img src="/internship/pmg_crm_stage/public/uploads/inspection_images/${mi.image_name}" class="img-fluid rounded" style="height:100px; object-fit:cover; width:100%; cursor:pointer;" onclick="window.open('/internship/pmg_crm_stage/public/uploads/inspection_images/${mi.image_name}','_blank')">` : `<div class="property-placeholder" style="height:100px; display:flex; align-items:center; justify-content:center;">No image</div>`}
+                                                    ${mi.caption ? `<small class="d-block text-muted">${mi.caption.substring(0,80)}</small>` : ''}
+                                                    <small class="text-muted">sim: ${Math.round((mi.similarity||0)*100)}%</small>
+                                                </div>
+                                            `).join('')}
+                                        </div>
+                                        ${property.explanation ? `<div class="mt-2"><strong>Why matched:</strong> ${property.explanation}</div>` : ''}
+                                    </div>
+                                ` : ''}
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+            
+            // Show the modal
+            const modal = new bootstrap.Modal(document.getElementById('propertyModal'));
+            modal.show();
+        }
+
+        function viewImage(imageUrl) {
+            window.open(imageUrl, '_blank');
+        }
+
+        // Pagination state
+        let currentPage = 0;
+        let currentLimit = 50;
+        let totalProperties = 0;
+        let isViewAllMode = false;
+
+        function viewAllProperties() {
+            isViewAllMode = true;
+            currentPage = 0;
+            loadAllProperties();
+        }
+
+        // Show/hide RAG options based on selection
+        function updateRagOptions() {
+            const ragPanel = document.getElementById('ragOptions');
+            if (!ragPanel) return;
+            const show = document.getElementById('rag') && document.getElementById('rag').checked;
+            ragPanel.style.display = show ? 'flex' : 'none';
+        }
+        document.querySelectorAll('input[name="searchType"]').forEach(el => el.addEventListener('change', updateRagOptions));
+        // initialize
+        updateRagOptions();
+
+        function loadAllProperties() {
+            const offset = currentPage * currentLimit;
+            
+            // Show loading
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results').innerHTML = '';
+            document.getElementById('noResults').style.display = 'none';
+            document.getElementById('pagination').style.display = 'none';
+
+            // Fetch via PHP proxy
+            const apiUrl = `/internship/pmg_crm_stage/public/api/property_api_proxy.php?action=get_all&limit=${currentLimit}&offset=${offset}`;
+            
+            fetch(apiUrl)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    document.getElementById('loading').style.display = 'none';
+                    
+                    console.log('All properties response:', data);
+                    
+                    if (!data.results || data.results.length === 0) {
+                        document.getElementById('noResults').style.display = 'block';
+                        return;
+                    }
+
+                    totalProperties = data.total;
+                    displayAllPropertiesResults(data);
+                    updatePagination();
+                })
+                .catch(error => {
+                    document.getElementById('loading').style.display = 'none';
+                    console.error('Error:', error);
+                    alert('An error occurred while loading properties: ' + error.message);
+                });
+        }
+
+        function displayAllPropertiesResults(data) {
+            const resultsContainer = document.getElementById('results');
+            
+            // Clear and store for modal view
+            propertiesData = [];
+
+            // Add results header
+            const startNum = (currentPage * currentLimit) + 1;
+            const endNum = Math.min((currentPage + 1) * currentLimit, data.total);
+            
+            resultsContainer.innerHTML = `
+                <div class="col-12 mb-4">
+                    <h3><i class="fas fa-building"></i> All Properties</h3>
+                    <p class="text-muted">Showing ${startNum}-${endNum} of ${data.total} properties (ordered by Property ID)</p>
+                </div>
+            `;
+
+            // Convert results to property card format
+            data.results.forEach((prop, index) => {
+                // Format price
+                let priceFormatted = 'N/A';
+                if (prop.price) {
+                    priceFormatted = `₹${prop.price.toFixed(2)} Cr`;
+                }
+                
+                // Format area
+                let areaFormatted = 'N/A';
+                if (prop.area) {
+                    areaFormatted = `${prop.area} sq.m`;
+                }
+                
+                let areaBuiltUpFormatted = null;
+                if (prop.area_built_up) {
+                    areaBuiltUpFormatted = `${prop.area_built_up} sq.m`;
+                }
+                
+                // Construct image URL (same logic as smart search)
+                let imageUrl = null;
+                if (prop.image_filename) {
+                    imageUrl = `/internship/pmg_crm_stage/public/uploads/inspection_images/${prop.image_filename}`;
+                }
+                
+                // Map the API result to the property format expected by the card
+                const property = {
+                    property_id: prop.property_id,
+                    property_code: prop.code,
+                    location: prop.location,
+                    overview: prop.overview,
+                    complex_name: prop.complex_name,
+                    tags: prop.tags,
+                    feature_summary: prop.feature_summary,
+                    similarity_percentage: 0,  // No similarity for "view all"
+                    status: 'A',
+                    status_text: 'Active',
+                    price_formatted: priceFormatted,
+                    area_formatted: areaFormatted,
+                    area_built_up_formatted: areaBuiltUpFormatted,
+                    image_url: imageUrl,
+                    is_featured: false
+                };
+                
+                propertiesData.push(property);
+                const card = createSimplePropertyCard(property, index);
+                resultsContainer.appendChild(card);
+            });
+        }
+
+        function createSimplePropertyCard(property, index) {
+            const col = document.createElement('div');
+            col.className = 'col-md-6 col-lg-4 mb-4';
+            
+            // Create image content based on availability
+            let imageContent = '';
+            if (property.image_url && property.image_url !== 'null' && property.image_url !== null) {
+                imageContent = `
+                    <img src="${property.image_url}" class="card-img-top property-image" alt="Property Image" 
+                         onload="this.style.display='block'; this.nextElementSibling.style.display='none';"
+                         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                    <div class="property-placeholder" style="display: none;">
+                        <div class="icon">🏠</div>
+                        <div class="text">Property #${property.property_id}</div>
+                        <div class="subtext">${property.property_code || 'No Code'}</div>
+                    </div>`;
+            } else {
+                imageContent = `
+                    <div class="property-placeholder">
+                        <div class="icon">🏠</div>
+                        <div class="text">Property #${property.property_id}</div>
+                        <div class="subtext">${property.property_code || 'No Code'}</div>
+                    </div>`;
+            }
+            
+            col.innerHTML = `
+                <div class="card property-card h-100">
+                    <div class="position-relative">
+                        ${imageContent}
+                    </div>
+                    <div class="card-body">
+                        <h5 class="card-title">${property.property_code || 'Property #' + property.property_id}</h5>
+                        
+                        <p class="card-text mb-2">
+                            <i class="fas fa-map-marker-alt text-primary"></i> 
+                            <strong>${property.location || 'Location not specified'}</strong>
+                        </p>
+                        
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <div class="price-tag">
+                                    <i class="fas fa-rupee-sign"></i> ${property.price_formatted || 'N/A'}
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted">
+                                    <i class="fas fa-ruler-combined"></i> ${property.area_formatted || 'N/A'}
+                                </small>
+                            </div>
+                        </div>
+                        
+                        ${property.complex_name ? `<p class="text-muted mb-2"><i class="fas fa-building"></i> ${property.complex_name}</p>` : ''}
+                        
+                        ${property.overview ? `
+                            <div class="overview-text mb-3">
+                                <small><strong>Overview:</strong> ${property.overview.substring(0, 120)}${property.overview.length > 120 ? '...' : ''}</small>
+                            </div>
+                        ` : ''}
+                        
+                        ${property.tags ? `
+                            <div class="mb-2">
+                                <small class="text-muted"><i class="fas fa-tags"></i> ${property.tags}</small>
+                            </div>
+                        ` : ''}
+                        
+                        <div class="mt-auto">
+                            <button class="btn btn-primary btn-sm" onclick="viewPropertyByIdSimple(${index})">
+                                <i class="fas fa-eye"></i> View Details
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            return col;
+        }
+
+        function viewPropertyByIdSimple(index) {
+            // Use the property data we already have from the list
+            const property = propertiesData[index];
+            if (!property) {
+                alert('Property details not available');
+                return;
+            }
+            showPropertyModalSimple(property);
+        }
+
+        function viewPropertyById(propertyId) {
+            // Fetch full property details from API via PHP proxy
+            document.getElementById('loading').style.display = 'block';
+            
+            const apiUrl = `/internship/pmg_crm_stage/public/api/property_api_proxy.php?action=get_property&property_id=${propertyId}`;
+            
+            fetch(apiUrl)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    document.getElementById('loading').style.display = 'none';
+                    showPropertyModal(data);
+                })
+                .catch(error => {
+                    document.getElementById('loading').style.display = 'none';
+                    console.error('Error:', error);
+                    // Fallback: show basic info
+                    alert('Could not load full property details. Showing basic information.');
+                });
+        }
+
+        function showPropertyModalSimple(property) {
+            const modalTitle = document.getElementById('propertyModalLabel');
+            const modalBody = document.getElementById('propertyModalBody');
+            
+            modalTitle.textContent = `${property.property_code || property.code || 'Property #' + property.property_id} - Details`;
+            
+            modalBody.innerHTML = `
+                <div class="container-fluid">
+                    <div class="row">
+                        <div class="col-12 mb-3">
+                            <h4>${property.property_code || property.code || 'Property #' + property.property_id}</h4>
+                            <p class="lead"><i class="fas fa-map-marker-alt text-primary"></i> ${property.location || 'Location not specified'}</p>
+                        </div>
+                        
+                        ${property.overview ? `
+                            <div class="col-12 mb-4">
+                                <h5><i class="fas fa-info-circle text-primary"></i> Overview</h5>
+                                <div class="overview-text p-3">
+                                    ${property.overview}
+                                </div>
+                            </div>
+                        ` : ''}
+                        
+                        ${property.complex_name ? `
+                            <div class="col-12 mb-3">
+                                <p><strong>Complex:</strong> ${property.complex_name}</p>
+                            </div>
+                        ` : ''}
+                        
+                        ${property.tags ? `
+                            <div class="col-12 mb-3">
+                                <p><strong>Tags:</strong> ${property.tags}</p>
+                            </div>
+                        ` : ''}
+                        
+                        ${property.feature_summary ? `
+                            <div class="col-12 mb-4">
+                                <h5><i class="fas fa-robot text-primary"></i> AI Features Summary</h5>
+                                <div class="feature-highlight p-3">
+                                    ${property.feature_summary}
+                                </div>
+                            </div>
+                        ` : ''}
+                        
+                        <div class="col-12 mb-3">
+                            <p class="text-muted"><small>Property ID: ${property.property_id}</small></p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Show the modal
+            const modal = new bootstrap.Modal(document.getElementById('propertyModal'));
+            modal.show();
+        }
+
+        function showPropertyModal(property) {
+            const modalTitle = document.getElementById('propertyModalLabel');
+            const modalBody = document.getElementById('propertyModalBody');
+            
+            modalTitle.textContent = `${property.code || 'Property #' + property.property_id} - Details`;
+            
+            // Format price
+            const priceFormatted = property.price_listed ? `₹${property.price_listed.toFixed(2)} Cr` : 'N/A';
+            const areaFormatted = property.area_total ? `${property.area_total} sq.m` : 'N/A';
+            
+            modalBody.innerHTML = `
+                <div class="container-fluid">
+                    <div class="row">
+                        <!-- Basic Info -->
+                        <div class="col-12 mb-3">
+                            <h4>${property.code || 'Property #' + property.property_id}</h4>
+                            <p class="lead"><i class="fas fa-map-marker-alt text-primary"></i> ${property.location || 'Location not specified'}</p>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <div class="price-tag fs-4">
+                                        <i class="fas fa-rupee-sign"></i> ${priceFormatted}
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6>Area: ${areaFormatted}</h6>
+                                    ${property.area_built_up ? `<p class="mb-1"><strong>Built-up:</strong> ${property.area_built_up} sq.m</p>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Overview -->
+                        ${property.overview ? `
+                            <div class="col-12 mb-4">
+                                <h5><i class="fas fa-info-circle text-primary"></i> Overview</h5>
+                                <div class="overview-text p-3">
+                                    ${property.overview}
+                                </div>
+                            </div>
+                        ` : ''}
+                        
+                        <!-- Layout -->
+                        ${property.layout ? `
+                            <div class="col-md-6 mb-4">
+                                <h5><i class="fas fa-home text-success"></i> Layout</h5>
+                                <div class="property-details p-3">
+                                    ${property.layout.replace(/\n/g, '<br>')}
+                                </div>
+                            </div>
+                        ` : ''}
+                        
+                        <!-- Amenities -->
+                        ${property.amenities ? `
+                            <div class="col-md-6 mb-4">
+                                <h5><i class="fas fa-star text-warning"></i> Amenities</h5>
+                                <div class="amenities-text p-3">
+                                    ${property.amenities}
+                                </div>
+                            </div>
+                        ` : ''}
+                        
+                        <!-- Complex Name -->
+                        ${property.complex_name ? `
+                            <div class="col-12 mb-3">
+                                <p><strong>Complex:</strong> ${property.complex_name}</p>
+                            </div>
+                        ` : ''}
+                        
+                        <!-- Tags -->
+                        ${property.tags ? `
+                            <div class="col-12 mb-3">
+                                <p><strong>Tags:</strong> ${property.tags}</p>
+                            </div>
+                        ` : ''}
+                        
+                        <!-- Images -->
+                        ${property.images && property.images.length > 0 ? `
+                            <div class="col-12 mb-4">
+                                <h5><i class="fas fa-images text-info"></i> Property Images</h5>
+                                <div class="row">
+                                    ${property.images.slice(0, 6).map(img => `
+                                        <div class="col-md-4 mb-3">
+                                            <img src="/internship/pmg_crm_stage/public/property_images/${img.filename}" 
+                                                 class="img-fluid rounded" 
+                                                 alt="${img.name || 'Property Image'}"
+                                                 onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22150%22%3E%3Crect fill=%22%23ddd%22 width=%22200%22 height=%22150%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 fill=%22%23999%22%3ENo Image%3C/text%3E%3C/svg%3E'">
+                                        </div>
+                                    `).join('')}
+                                </div>
+                                ${property.images.length > 6 ? `<p class="text-muted">... and ${property.images.length - 6} more images</p>` : ''}
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+            
+            // Show the modal
+            const modal = new bootstrap.Modal(document.getElementById('propertyModal'));
+            modal.show();
+        }
+
+        function updatePagination() {
+            const pagination = document.getElementById('pagination');
+            const pageInfo = document.getElementById('pageInfo');
+            const prevBtn = document.getElementById('prevPage');
+            const nextBtn = document.getElementById('nextPage');
+            
+            if (!isViewAllMode || totalProperties === 0) {
+                pagination.style.display = 'none';
+                return;
+            }
+            
+            pagination.style.display = 'flex';
+            
+            const totalPages = Math.ceil(totalProperties / currentLimit);
+            const currentPageNum = currentPage + 1;
+            
+            pageInfo.textContent = `Page ${currentPageNum} of ${totalPages}`;
+            
+            prevBtn.disabled = currentPage === 0;
+            nextBtn.disabled = currentPage >= totalPages - 1;
+        }
+
+        function changePage(delta) {
+            currentPage += delta;
+            if (currentPage < 0) currentPage = 0;
+            loadAllProperties();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Form submission
+        document.getElementById('searchForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            isViewAllMode = false;
+            searchProperties();
+        });
+
+        // Auto-focus search input
+        document.getElementById('searchQuery').focus();
+    </script>
+</body>
+</html>

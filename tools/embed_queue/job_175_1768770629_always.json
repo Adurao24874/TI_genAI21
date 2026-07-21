@@ -1,0 +1,7 @@
+{
+    "iPicID": 175,
+    "iPropertyID": 20,
+    "text": "GENERAL:\n- GEMINI_API_KEY_IMG (or GEMINI_API_KEY_2\/GEMINI_IMAGE_API_KEY) not set in environment",
+    "timestamp": "2026-01-18 22:10:29",
+    "source": "analyze_structured_always_queue"
+}

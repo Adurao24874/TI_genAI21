@@ -1,0 +1,7 @@
+{
+    "iPicID": 190,
+    "iPropertyID": 290,
+    "text": "GENERAL:\n- [main] GEMINI_API_KEY present: True\n- [main] GEMINI_API_KEY_IMG present: True\n- [main] GOOGLE_API_KEY present: False\n- [main] GOOGLE_VISION_KEY present: False\nANALYSIS ERROR:\n- no_google_vision_key",
+    "timestamp": "2026-01-19 04:00:49",
+    "source": "analyze_structured_always_queue"
+}

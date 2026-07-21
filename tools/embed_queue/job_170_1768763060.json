@@ -1,0 +1,7 @@
+{
+    "iPicID": 170,
+    "iPropertyID": 295,
+    "text": "GENERAL:\n- [load_credentials] line 26: key=GITHUB_TOKEN present=True\n- [load_credentials] line 36: key=GEMINI_API_KEY present=True\n- gemini_api_error",
+    "timestamp": "2026-01-18 20:04:20",
+    "source": "mobile_analyze_fallback"
+}

@@ -1,0 +1,22 @@
+[
+    {
+        "role": "user",
+        "content": "how far is the nearest beach",
+        "timestamp": "2026-01-14T10:12:23+01:00"
+    },
+    {
+        "role": "assistant",
+        "content": "Porvorim is inland, so the nearest beach, Miramar, is typically about 7-10 km away.",
+        "timestamp": "2026-01-14T10:12:26+01:00"
+    },
+    {
+        "role": "user",
+        "content": "porvorim is not an island",
+        "timestamp": "2026-01-14T10:12:41+01:00"
+    },
+    {
+        "role": "assistant",
+        "content": "Thank you for your interest! I'm having a brief technical issue. Based on what you've shared, you're looking for a plot. In Paithona, Porvorim, Hollant, Dabolim. Would you like me to search for matching properties?\n\nI found 5 similar properties; top picks:\nVL_Home in wood (Porvorim) - \u20b93.10 Cr\nRD_Valley view (Porvorim) - \u20b91.62 Cr\nOLGS_Casa Paith (Paithona, Porvorim) - \u20b93.50 Cr",
+        "timestamp": "2026-01-14T10:12:45+01:00"
+    }
+]
