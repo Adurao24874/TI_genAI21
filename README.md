@@ -302,3 +302,5 @@ export GEMINI_MODEL="gemini-2.5-flash-lite"
 
 If you want, I can add a short GitHub Action that runs a smoke test using a repository secret (`GEMINI_API_KEY`) and reports status on the Actions tab. Let me know if you want that added.
 
+#   T I _ g e n A I 2 1  
+ 
