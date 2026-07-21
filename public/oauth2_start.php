@@ -1,7 +1,7 @@
 <?php
 require_once './includes/common.php';
 
-$client_id = '1095758781854-5rcalckll7qmmmi3f4cmjm29o8su9qtf.apps.googleusercontent.com';
+$client_id = 'YOUR_GOOGLE_OAUTH_CLIENT_ID';
 $redirect_uri = SITE_ADDRESS . 'oauth2callback.php';
 
 $params = [
